@@ -14,8 +14,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { AuthProvider } from "@/hooks/use-auth";
-import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -83,12 +81,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Gutnber — Agencia Digital Familiar" },
-      { name: "description", content: "Gutnber es una agencia digital familiar en Ensenada, BC. Diseño, redes sociales, CRM e IA para hacer crecer tu negocio." },
+      { name: "description", content: "Gutnber es una agencia digital familiar en Ensenada, BC. Esacala tu negocio, CRM e IA para hacer crecer tu negocio. Agentes personales y de negocios." },
       { name: "author", content: "Gutnber" },
       { property: "og:title", content: "Gutnber — Agencia Digital Familiar" },
-      { property: "og:description", content: "Diseño, redes sociales, CRM e IA para hacer crecer tu negocio." },
+      { property: "og:description", content: "Gutnber es una agencia digital familiar en Ensenada, BC. Esacala tu negocio, CRM e IA para hacer crecer tu negocio. Agentes personales y de negocios." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Gutnber — Agencia Digital Familiar" },
+      { name: "twitter:description", content: "Gutnber es una agencia digital familiar en Ensenada, BC. Esacala tu negocio, CRM e IA para hacer crecer tu negocio. Agentes personales y de negocios." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/479b8887-de64-4056-ad42-7fe459671793" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/479b8887-de64-4056-ad42-7fe459671793" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -122,17 +124,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col">
-          <Navbar />
-          <main className="flex-1">
-            <Outlet />
-          </main>
-          <Footer />
-          <WhatsAppButton />
-        </div>
-        <Toaster position="top-right" />
-      </AuthProvider>
+      <div className="flex min-h-screen flex-col">
+        <Navbar />
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <Footer />
+        <WhatsAppButton />
+      </div>
     </QueryClientProvider>
   );
 }
