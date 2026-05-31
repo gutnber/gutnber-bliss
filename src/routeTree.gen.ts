@@ -13,6 +13,7 @@ import { Route as ServiciosRouteImport } from './routes/servicios'
 import { Route as PreciosRouteImport } from './routes/precios'
 import { Route as NosotrosRouteImport } from './routes/nosotros'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as CursosRouteImport } from './routes/cursos'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
@@ -40,6 +41,11 @@ const NosotrosRoute = NosotrosRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CursosRoute = CursosRouteImport.update({
+  id: '/cursos',
+  path: '/cursos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactoRoute = ContactoRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/contacto': typeof ContactoRoute
+  '/cursos': typeof CursosRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contacto': typeof ContactoRoute
+  '/cursos': typeof CursosRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/contacto': typeof ContactoRoute
+  '/cursos': typeof CursosRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/contacto'
+    | '/cursos'
     | '/login'
     | '/nosotros'
     | '/precios'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/contacto'
+    | '/cursos'
     | '/login'
     | '/nosotros'
     | '/precios'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/contacto'
+    | '/cursos'
     | '/login'
     | '/nosotros'
     | '/precios'
@@ -173,6 +185,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   ContactoRoute: typeof ContactoRoute
+  CursosRoute: typeof CursosRoute
   LoginRoute: typeof LoginRoute
   NosotrosRoute: typeof NosotrosRoute
   PreciosRoute: typeof PreciosRoute
@@ -207,6 +220,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cursos': {
+      id: '/cursos'
+      path: '/cursos'
+      fullPath: '/cursos'
+      preLoaderRoute: typeof CursosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contacto': {
@@ -290,6 +310,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   ContactoRoute: ContactoRoute,
+  CursosRoute: CursosRoute,
   LoginRoute: LoginRoute,
   NosotrosRoute: NosotrosRoute,
   PreciosRoute: PreciosRoute,
