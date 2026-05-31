@@ -15,6 +15,8 @@ export const Route = createFileRoute("/precios")({
   component: PreciosPage,
 });
 
+type Feature = { text: string; included: boolean; note?: string };
+
 const plans = [
   {
     icon: Palette,
@@ -29,7 +31,7 @@ const plans = [
       { text: "Letreros luminosos, flyers, banderines", included: true },
       { text: "Diseño y digitalización incluidos", included: true },
       { text: "Mano de obra de impresión y materiales físicos", included: false, note: "Cotización aparte" },
-    ],
+    ] as Feature[],
     cta: "Elegir Identidad",
   },
   {
@@ -45,7 +47,7 @@ const plans = [
       { text: "Opción de publicidad paga (recomendada)", included: true },
       { text: "Meta Business Suite y Google Ads", included: true },
       { text: "Presupuesto de anuncios", included: false, note: "Presupuesto aparte" },
-    ],
+    ] as Feature[],
     variants: [{ label: "Solo Instagram", price: "$600 MXN/mes" }],
     cta: "Elegir Redes",
   },
@@ -63,7 +65,7 @@ const plans = [
       { text: "Asistente virtual con IA (AI Voice)", included: true },
       { text: "Marcador automático (Auto Dialer)", included: true },
       { text: "Integraciones con sistemas existentes", included: true },
-    ],
+    ] as Feature[],
     note: "Si decides salir, tu CRM continúa funcionando bajo tu propia cuenta de GHL.",
     cta: "Elegir Suite Mayor",
   },
