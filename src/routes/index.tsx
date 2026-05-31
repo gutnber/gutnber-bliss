@@ -199,7 +199,7 @@ function Index() {
           <div className="lg:col-span-5 relative">
             <div className="relative aspect-square overflow-hidden border border-background/20">
               <img
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=900&h=900&fit=crop&crop=face"
+                src={henryPhoto}
                 alt="Henry — Fundador de Gutnber"
                 className="h-full w-full object-cover grayscale contrast-125 mix-blend-screen opacity-90"
               />
