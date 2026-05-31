@@ -96,7 +96,7 @@ function ContactoPage() {
               </div>
               <div>
                 <Label htmlFor="service">Servicio de interés</Label>
-                <Select name="service">
+                <Select name="service" value={selectedService} onValueChange={setSelectedService}>
                   <SelectTrigger id="service">
                     <SelectValue placeholder="Selecciona un servicio" />
                   </SelectTrigger>
