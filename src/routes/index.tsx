@@ -76,13 +76,13 @@ function Index() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-8 font-display text-[clamp(2.75rem,7vw,6.25rem)] font-700 leading-[0.95] tracking-tight"
+              className="lg:col-span-8 font-display text-[clamp(2.75rem,7vw,6.25rem)] font-bold leading-[0.95] tracking-tight"
             >
               Marcas que
-              <span className="italic font-500 text-gradient-gold"> respiran </span>
+              <span className="italic font-medium text-gradient-gold"> respiran </span>
               <br className="hidden sm:block" />
               tecnología y
-              <span className="italic font-500 text-gradient-gold"> alma. </span>
+              <span className="italic font-medium text-gradient-gold"> alma. </span>
             </motion.h1>
 
             <motion.div
