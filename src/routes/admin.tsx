@@ -31,18 +31,18 @@ interface Lead {
 }
 
 function AdminPage() {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, loading, rolesLoading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || rolesLoading) return;
     if (!user) {
       navigate({ to: "/login", replace: true });
     } else if (!isAdmin) {
       toast.error("No tienes acceso a esta área");
       navigate({ to: "/", replace: true });
     }
-  }, [user, isAdmin, loading, navigate]);
+  }, [user, isAdmin, loading, rolesLoading, navigate]);
 
   const { data: leads, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["admin", "leads"],
@@ -67,7 +67,7 @@ function AdminPage() {
     refetch();
   };
 
-  if (loading || !user || !isAdmin) {
+  if (loading || rolesLoading || !user || !isAdmin) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
