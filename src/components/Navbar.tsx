@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X, LogOut, LayoutDashboard, ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { listSections } from "@/lib/catalog-api";
 
-const navLinks = [
+const baseNavLinks = [
   { label: "Servicios", to: "/servicios", n: "01" },
   { label: "Planes", to: "/precios", n: "02" },
   { label: "Nosotros", to: "/nosotros", n: "03" },
@@ -14,6 +16,14 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, isAdmin, signOut } = useAuth();
+  const { data: sections } = useQuery({
+    queryKey: ["public", "sections"],
+    queryFn: listSections,
+  });
+  const coursesVisible = sections?.some((s) => s.section_key === "courses" && s.is_visible);
+  const navLinks = coursesVisible
+    ? [...baseNavLinks.slice(0, 2), { label: "Cursos", to: "/cursos", n: "03" }, ...baseNavLinks.slice(2).map((l, i) => ({ ...l, n: String(i + 4).padStart(2, "0") }))]
+    : baseNavLinks;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-foreground/20 bg-background/85 backdrop-blur-sm">
