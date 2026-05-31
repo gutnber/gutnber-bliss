@@ -11,6 +11,7 @@ interface AuthContextValue {
   session: Session | null;
   roles: Role[];
   loading: boolean;
+  rolesLoading: boolean;
   isAdmin: boolean;
   signOut: () => Promise<void>;
 }
@@ -20,6 +21,7 @@ const unauthenticatedAuthValue: AuthContextValue = {
   session: null,
   roles: [],
   loading: false,
+  rolesLoading: false,
   isAdmin: false,
   signOut: async () => {},
 };
