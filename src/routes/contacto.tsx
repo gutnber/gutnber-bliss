@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Mail, Phone, MapPin, MessageCircle, Send, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FadeIn } from "@/components/FadeIn";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/contacto")({
   head: () => ({
@@ -28,15 +30,28 @@ export const Route = createFileRoute("/contacto")({
 
 function ContactoPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [selectedService, setSelectedService] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 1500);
+    const fd = new FormData(e.currentTarget);
+    const { error } = await supabase.from("leads").insert({
+      name: String(fd.get("name") || "").trim(),
+      email: String(fd.get("email") || "").trim(),
+      phone: String(fd.get("phone") || "").trim() || null,
+      message: String(fd.get("message") || "").trim(),
+      interested_in: selectedService || null,
+      source: "contact_form",
+      status: "new",
+    });
+    setLoading(false);
+    if (error) {
+      toast.error("No se pudo enviar. Intenta de nuevo.");
+      return;
+    }
+    setSubmitted(true);
   };
 
   return (
