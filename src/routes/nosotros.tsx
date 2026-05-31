@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail, Phone, MapPin, Heart, Users, Handshake } from "lucide-react";
 import { FadeIn } from "@/components/FadeIn";
+import henryPhoto from "@/assets/henry.png";
 
 export const Route = createFileRoute("/nosotros")({
   head: () => ({
