@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Star, Check, X, ArrowRight, Zap, Palette, Crown } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Check, X, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FadeIn } from "@/components/FadeIn";
+import { listVisibleProductsByTypes, type ProductFull } from "@/lib/catalog-api";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/precios")({
   head: () => ({
@@ -15,71 +18,27 @@ export const Route = createFileRoute("/precios")({
   component: PreciosPage,
 });
 
-type Feature = { text: string; included: boolean; note?: string };
-
-const plans = [
-  {
-    icon: Palette,
-    name: "Identidad Corporativa",
-    price: "$1,200",
-    period: "MXN/mes",
-    description: "Diseños ilimitados de identidad corporativa hasta alcanzar la visión del cliente.",
-    features: [
-      { text: "Logotipo, paleta de colores, tipografías", included: true },
-      { text: "Tarjetas de presentación", included: true },
-      { text: "Lonas, pancartas, panfletos", included: true },
-      { text: "Letreros luminosos, flyers, banderines", included: true },
-      { text: "Diseño y digitalización incluidos", included: true },
-      { text: "Mano de obra de impresión y materiales físicos", included: false, note: "Cotización aparte" },
-    ] as Feature[],
-    cta: "Elegir Identidad",
-  },
-  {
-    icon: Zap,
-    name: "Redes Sociales",
-    price: "$1,800",
-    period: "MXN/mes",
-    description: "Gestión completa de tu presencia digital. También disponible en versión Instagram-only.",
-    features: [
-      { text: "Facebook, Instagram, correos y websites", included: true },
-      { text: "Planeación semanal con planner", included: true },
-      { text: "Estrategia orgánica incluida", included: true },
-      { text: "Opción de publicidad paga (recomendada)", included: true },
-      { text: "Meta Business Suite y Google Ads", included: true },
-      { text: "Presupuesto de anuncios", included: false, note: "Presupuesto aparte" },
-    ] as Feature[],
-    variants: [{ label: "Solo Instagram", price: "$600 MXN/mes" }],
-    cta: "Elegir Redes",
-  },
-  {
-    icon: Crown,
-    name: "Suite Mayor",
-    price: "$3,500",
-    period: "MXN/mes",
-    featured: true,
-    description: "Todo lo anterior + CRM GoHighLevel, automatizaciones y AI Voice. La experiencia completa.",
-    features: [
-      { text: "Todo lo de los planes anteriores", included: true },
-      { text: "CRM GoHighLevel ($97 USD/mes incluido)", included: true },
-      { text: "Automatizaciones: SMS, email y llamadas", included: true },
-      { text: "Asistente virtual con IA (AI Voice)", included: true },
-      { text: "Marcador automático (Auto Dialer)", included: true },
-      { text: "Integraciones con sistemas existentes", included: true },
-    ] as Feature[],
-    note: "Si decides salir, tu CRM continúa funcionando bajo tu propia cuenta de GHL.",
-    cta: "Elegir Suite Mayor",
-  },
-];
-
-const addons = [
-  { title: "Edición de video y generación de media assets con IA", note: "Cotización aparte" },
-  { title: "Fotografía de producto y mejora con IA", note: "Cotización aparte" },
-  { title: "Instalación de Agentes IA personalizados", note: "Cotización aparte" },
-  { title: "Integración de sistemas CRM externos (n8n, Airtable, etc.)", note: "Cotización aparte" },
-  { title: "Producción física: camisetas, lonas impresas, marcos, banderines", note: "Mano de obra + material cotizado aparte" },
-];
+function formatPrice(p: ProductFull) {
+  const v = p.variants.find((x) => x.is_default) ?? p.variants[0];
+  if (!v) return { price: "—", period: "" };
+  if (v.billing_period === "free") return { price: "Gratis", period: "" };
+  if (v.billing_period === "quote") return { price: "Cotización", period: v.pricing_note ?? "" };
+  const price = `$${(v.price_mxn ?? 0).toLocaleString("es-MX")}`;
+  const period = v.billing_period === "monthly" ? "MXN/mes" : v.billing_period === "annual" ? "MXN/año" : "MXN";
+  return { price, period };
+}
 
 function PreciosPage() {
+  const { isAdmin } = useAuth();
+  const { data: plans, isLoading } = useQuery({
+    queryKey: ["public", "products", "plan"],
+    queryFn: () => listVisibleProductsByTypes(["plan"]),
+  });
+  const { data: addons } = useQuery({
+    queryKey: ["public", "products", "addon"],
+    queryFn: () => listVisibleProductsByTypes(["addon"]),
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <FadeIn>
@@ -93,98 +52,91 @@ function PreciosPage() {
         </div>
       </FadeIn>
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-3">
-        {plans.map((plan, i) => (
-          <FadeIn key={i} delay={i * 0.1}>
-            <div
-              className={`relative flex flex-col rounded-2xl border p-6 sm:p-8 ${
-                plan.featured
-                  ? "border-primary bg-primary/5 shadow-xl"
-                  : "border-border/50 bg-card"
-              }`}
-            >
-              {plan.featured && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
-                  Más completo
-                </span>
-              )}
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <plan.icon className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-xl font-bold text-foreground">{plan.name}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold tracking-tight text-foreground">
-                  {plan.price}
-                </span>
-                <span className="text-sm text-muted-foreground">{plan.period}</span>
-              </div>
-
-              {plan.variants && (
-                <div className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-                  También: <span className="font-semibold text-foreground">{plan.variants[0].label}</span> —{" "}
-                  {plan.variants[0].price}
-                </div>
-              )}
-
-              <ul className="mt-6 flex-1 space-y-3">
-                {plan.features.map((f, j) => (
-                  <li key={j} className="flex items-start gap-2 text-sm">
-                    {f.included ? (
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    ) : (
-                      <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
-                    )}
-                    <span className={f.included ? "text-foreground" : "text-muted-foreground/70 line-through"}>
-                      {f.text}
+      {isLoading ? (
+        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+      ) : !plans || plans.length === 0 ? (
+        <EmptyState isAdmin={isAdmin} message="Aún no hay planes publicados." />
+      ) : (
+        <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          {plans.map((plan, i) => {
+            const { price, period } = formatPrice(plan);
+            const altVariants = plan.variants.filter((v) => !v.is_default).slice(0, 2);
+            return (
+              <FadeIn key={plan.id} delay={i * 0.1}>
+                <div className={`relative flex h-full flex-col rounded-2xl border p-6 sm:p-8 ${plan.is_featured ? "border-primary bg-primary/5 shadow-xl" : "border-border/50 bg-card"}`}>
+                  {plan.badge_text && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
+                      {plan.badge_text}
                     </span>
-                    {f.note && (
-                      <span className="ml-auto shrink-0 rounded bg-accent/10 px-1.5 py-0.5 text-xs text-accent-foreground">
-                        {f.note}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                  )}
+                  <h2 className="text-xl font-bold text-foreground">{plan.title}</h2>
+                  {plan.subtitle && <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{plan.subtitle}</p>}
+                  {plan.description && <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>}
+                  <div className="mt-4 flex items-baseline gap-1">
+                    <span className="text-4xl font-extrabold tracking-tight text-foreground">{price}</span>
+                    {period && <span className="text-sm text-muted-foreground">{period}</span>}
+                  </div>
 
-              {plan.note && (
-                <p className="mt-4 text-xs text-muted-foreground">{plan.note}</p>
-              )}
+                  {altVariants.length > 0 && (
+                    <div className="mt-2 space-y-1">
+                      {altVariants.map((v) => (
+                        <div key={v.id} className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+                          También: <span className="font-semibold text-foreground">{v.label}</span> — ${(v.price_mxn ?? 0).toLocaleString("es-MX")} MXN
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-              <Button
-                asChild
-                className="mt-6 w-full"
-                variant={plan.featured ? "default" : "outline"}
-              >
-                <Link to="/contacto">
-                  {plan.cta} <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </FadeIn>
-        ))}
-      </div>
+                  <ul className="mt-6 flex-1 space-y-3">
+                    {plan.features.map((f) => (
+                      <li key={f.id} className="flex items-start gap-2 text-sm">
+                        {f.included ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />}
+                        <span className={f.included ? "text-foreground" : "text-muted-foreground/70 line-through"}>{f.text}</span>
+                      </li>
+                    ))}
+                  </ul>
 
-      {/* Add-ons */}
-      <FadeIn>
-        <div className="mt-16">
-          <h2 className="text-2xl font-bold text-foreground">Servicios adicionales</h2>
-          <p className="mt-2 text-muted-foreground">
-            Estos servicios se cotizan aparte según el proyecto. Pregúntanos sin compromiso.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {addons.map((addon, i) => (
-              <div
-                key={i}
-                className="rounded-xl border border-border/50 bg-card p-4 transition-colors hover:border-primary/20"
-              >
-                <p className="text-sm font-medium text-foreground">{addon.title}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{addon.note}</p>
-              </div>
-            ))}
-          </div>
+                  <Button asChild className="mt-6 w-full" variant={plan.is_featured ? "default" : "outline"}>
+                    <Link to="/contacto">Elegir {plan.title} <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                  </Button>
+                </div>
+              </FadeIn>
+            );
+          })}
         </div>
-      </FadeIn>
+      )}
+
+      {addons && addons.length > 0 && (
+        <FadeIn>
+          <div className="mt-16">
+            <h2 className="text-2xl font-bold text-foreground">Servicios adicionales</h2>
+            <p className="mt-2 text-muted-foreground">Cotización aparte según el proyecto. Pregúntanos sin compromiso.</p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {addons.map((a) => {
+                const v = a.variants[0];
+                return (
+                  <div key={a.id} className="rounded-xl border border-border/50 bg-card p-4 hover:border-primary/20">
+                    <p className="text-sm font-medium text-foreground">{a.title}</p>
+                    {a.description && <p className="mt-1 text-xs text-muted-foreground">{a.description}</p>}
+                    {v?.pricing_note && <p className="mt-1 text-xs text-muted-foreground italic">{v.pricing_note}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </FadeIn>
+      )}
+    </div>
+  );
+}
+
+function EmptyState({ isAdmin, message }: { isAdmin: boolean; message: string }) {
+  return (
+    <div className="mx-auto mt-12 max-w-md rounded-2xl border border-dashed border-border bg-muted/30 p-12 text-center">
+      <p className="text-muted-foreground">{message}</p>
+      {isAdmin && (
+        <Link to="/admin/catalog" className="mt-4 inline-block text-sm font-medium text-primary underline">Ir al panel de catálogo →</Link>
+      )}
     </div>
   );
 }

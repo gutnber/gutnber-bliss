@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      homepage_blocks: {
+        Row: {
+          block_type: string
+          icon: string | null
+          id: string
+          is_visible: boolean
+          sort_order: number
+          title: string | null
+          value: string | null
+        }
+        Insert: {
+          block_type: string
+          icon?: string | null
+          id?: string
+          is_visible?: boolean
+          sort_order?: number
+          title?: string | null
+          value?: string | null
+        }
+        Update: {
+          block_type?: string
+          icon?: string | null
+          id?: string
+          is_visible?: boolean
+          sort_order?: number
+          title?: string | null
+          value?: string | null
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           company: string | null
@@ -53,6 +83,174 @@ export type Database = {
         }
         Relationships: []
       }
+      product_addons: {
+        Row: {
+          description: string | null
+          id: string
+          pricing_note: string | null
+          product_id: string
+          quote_required: boolean
+          sort_order: number
+          title: string
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          pricing_note?: string | null
+          product_id: string
+          quote_required?: boolean
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          pricing_note?: string | null
+          product_id?: string
+          quote_required?: boolean
+          sort_order?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_addons_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_features: {
+        Row: {
+          id: string
+          included: boolean
+          product_id: string
+          sort_order: number
+          text: string
+        }
+        Insert: {
+          id?: string
+          included?: boolean
+          product_id: string
+          sort_order?: number
+          text: string
+        }
+        Update: {
+          id?: string
+          included?: boolean
+          product_id?: string
+          sort_order?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_features_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_variants: {
+        Row: {
+          billing_period: string
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string | null
+          price_mxn: number | null
+          pricing_note: string | null
+          product_id: string
+          sort_order: number
+          stripe_price_id: string | null
+        }
+        Insert: {
+          billing_period: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          price_mxn?: number | null
+          pricing_note?: string | null
+          product_id: string
+          sort_order?: number
+          stripe_price_id?: string | null
+        }
+        Update: {
+          billing_period?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          label?: string | null
+          price_mxn?: number | null
+          pricing_note?: string | null
+          product_id?: string
+          sort_order?: number
+          stripe_price_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          access_level: string | null
+          badge_text: string | null
+          content_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_featured: boolean
+          is_visible: boolean
+          slug: string
+          sort_order: number
+          subtitle: string | null
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          access_level?: string | null
+          badge_text?: string | null
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_featured?: boolean
+          is_visible?: boolean
+          slug: string
+          sort_order?: number
+          subtitle?: string | null
+          title: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          access_level?: string | null
+          badge_text?: string | null
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_featured?: boolean
+          is_visible?: boolean
+          slug?: string
+          sort_order?: number
+          subtitle?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -83,6 +281,39 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      site_sections: {
+        Row: {
+          body: string | null
+          id: string
+          is_visible: boolean
+          section_key: string
+          sort_order: number
+          subtitle: string | null
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          id?: string
+          is_visible?: boolean
+          section_key: string
+          sort_order?: number
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          id?: string
+          is_visible?: boolean
+          section_key?: string
+          sort_order?: number
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string
         }
         Relationships: []
       }

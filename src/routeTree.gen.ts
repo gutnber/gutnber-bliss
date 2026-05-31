@@ -16,6 +16,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
+import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AdminCatalogRouteImport } from './routes/admin.catalog'
+import { Route as AdminBlocksRouteImport } from './routes/admin.blocks'
 
 const ServiciosRoute = ServiciosRouteImport.update({
   id: '/servicios',
@@ -52,34 +57,73 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSectionsRoute = AdminSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLeadsRoute = AdminLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCatalogRoute = AdminCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlocksRoute = AdminBlocksRouteImport.update({
+  id: '/blocks',
+  path: '/blocks',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/contacto': typeof ContactoRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/admin/blocks': typeof AdminBlocksRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/sections': typeof AdminSectionsRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/contacto': typeof ContactoRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/admin/blocks': typeof AdminBlocksRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/sections': typeof AdminSectionsRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/contacto': typeof ContactoRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/admin/blocks': typeof AdminBlocksRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/sections': typeof AdminSectionsRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,15 +135,24 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/admin/blocks'
+    | '/admin/catalog'
+    | '/admin/leads'
+    | '/admin/sections'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/contacto'
     | '/login'
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/admin/blocks'
+    | '/admin/catalog'
+    | '/admin/leads'
+    | '/admin/sections'
+    | '/admin'
   id:
     | '__root__'
     | '/'
@@ -109,11 +162,16 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/admin/blocks'
+    | '/admin/catalog'
+    | '/admin/leads'
+    | '/admin/sections'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   ContactoRoute: typeof ContactoRoute
   LoginRoute: typeof LoginRoute
   NosotrosRoute: typeof NosotrosRoute
@@ -172,12 +230,65 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/sections': {
+      id: '/admin/sections'
+      path: '/sections'
+      fullPath: '/admin/sections'
+      preLoaderRoute: typeof AdminSectionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/leads': {
+      id: '/admin/leads'
+      path: '/leads'
+      fullPath: '/admin/leads'
+      preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/catalog': {
+      id: '/admin/catalog'
+      path: '/catalog'
+      fullPath: '/admin/catalog'
+      preLoaderRoute: typeof AdminCatalogRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blocks': {
+      id: '/admin/blocks'
+      path: '/blocks'
+      fullPath: '/admin/blocks'
+      preLoaderRoute: typeof AdminBlocksRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminBlocksRoute: typeof AdminBlocksRoute
+  AdminCatalogRoute: typeof AdminCatalogRoute
+  AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminSectionsRoute: typeof AdminSectionsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminBlocksRoute: AdminBlocksRoute,
+  AdminCatalogRoute: AdminCatalogRoute,
+  AdminLeadsRoute: AdminLeadsRoute,
+  AdminSectionsRoute: AdminSectionsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   ContactoRoute: ContactoRoute,
   LoginRoute: LoginRoute,
   NosotrosRoute: NosotrosRoute,
