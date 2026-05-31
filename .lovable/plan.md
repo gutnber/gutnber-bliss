@@ -1,179 +1,109 @@
 
-# Gutnber — Full Build Plan
+# CMS dinámico para Gutnber
 
-This is a large 3-phase build: public marketing site → admin/CRM dashboard → dynamic CMS catalog. I'll deliver it in phases so each is verifiable before moving on.
-
-## Important stack adjustments (heads up)
-
-Your brief specifies a stack we need to adapt to this template:
-
-- **React Router → TanStack Router.** This project is TanStack Start (file-based routing in `src/routes/`). I'll use TanStack Router's `Link`/route guards instead of React Router. Same UX, different imports.
-- **`/pages` and `/components/*.jsx` → `src/routes/` and `src/components/*.tsx`.** TanStack convention + TypeScript (project is strict TS).
-- **Supabase → Lovable Cloud.** Same Supabase under the hood, no separate account needed. I'll enable it in Phase 2.
-- **Stripe → Lovable's built-in seamless Stripe (Paddle/Stripe Payments).** No BYOK key needed; I'll run the payment-provider recommender before enabling. If you specifically want bring-your-own-key Stripe with your existing account, tell me and I'll use that instead.
-- **Server-side logic → TanStack `createServerFn` + server routes**, not Supabase Edge Functions. Stripe webhooks land at `/api/public/stripe-webhook`.
-- **Data fetching → TanStack Query** (already wired). No SWR.
-
-Everything else from your brief stands: Framer Motion, @dnd-kit, teal palette, Spanish-first copy, mobile-first.
-
-## Clarifying questions I'll ask after you approve the plan shape
-
-Before/while building I'll need answers on:
-
-1. **Stripe**: seamless built-in (recommended) vs. your own Stripe account keys?
-2. **Currency on Stripe**: confirm MXN as the Stripe currency for all plans.
-3. **Calendly URL** for the Contacto embed (placeholder otherwise).
-4. **Real founder photo** for Nosotros, or AI-generated placeholder?
-5. **WhatsApp number** confirmation: `+52 646 160 2827`?
-6. **First admin user**: which email should be auto-promoted to `role='admin'` on first signup?
-
-I'll prompt for these at the relevant phase rather than blocking now.
+Voy a transformar el sitio para que **todo el contenido público se administre desde `/admin`** y se lea desde Supabase. Nada de texto/precios hardcodeados.
 
 ---
 
-## Phase 1 — Public marketing site (static content first)
+## 1. Base de datos (migración Supabase)
 
-Goal: Ship the full public site with hardcoded copy from your brief. Phase 3 swaps it to dynamic CMS reads.
+Creo 6 tablas nuevas (la 7ª, `purchases`, requiere `clients` que no existe aún — la dejo fuera de esta entrega; la añadimos cuando hagamos checkout real):
 
-### Design system (`src/styles.css`)
-- Tokens (oklch) for: `--primary` (teal #1D9E75), `--background` (off-white #F9F7F4), `--foreground` / dark surface (navy #0A1628), `--accent` (gold #C9A84C).
-- Typography: Inter via Google Fonts; large confident display sizes for headlines.
-- Subtle artisan texture (noise/paper) as a CSS background utility for warm sections.
+| Tabla | Para qué sirve |
+|---|---|
+| `products` | Plan, curso, addon o producto custom |
+| `product_variants` | Precios múltiples por producto (mensual, anual, único) |
+| `product_features` | Lista de ✓ que aparece en las tarjetas de precios |
+| `product_addons` | Servicios extra ligados a un producto |
+| `site_sections` | Hero, pricing, about, contact, courses… visibilidad y orden |
+| `homepage_blocks` | Trust bar / stats / CTAs del home |
 
-### Routes (`src/routes/`)
-- `index.tsx` — Landing (hero, trust bar, services overview, pricing, founder, testimonials placeholder, footer)
-- `precios.tsx` — 3 plan cards + addon menu
-- `servicios.tsx` — Full service breakdown
-- `nosotros.tsx` — Founder story
-- `contacto.tsx` — Form + WhatsApp + Calendly placeholder + contact info
-- Each route gets its own `head()` meta (title, description, og:*).
+**RLS:**
+- Lectura pública solo cuando `is_visible = true`.
+- Escritura: solo admins (`has_role(auth.uid(),'admin')`).
+- GRANTs explícitos a `anon` (SELECT) y `authenticated` (full).
 
-### Components (`src/components/`)
-`Navbar`, `HeroSection`, `TrustBar`, `PricingCard`, `ServiceCard`, `AddonCard`, `FounderSection`, `ContactForm`, `WhatsAppButton` (fixed bottom-right), `Footer` (with "Hecho en Ensenada, BC").
-
-### Animations
-Framer Motion: hero entrance, section reveal on scroll, card hover lift. Restrained — no fade-in on every element.
-
-### Validation
-- Build passes, every route renders, mobile breakpoint clean, Lighthouse-ish SEO sanity (one H1/route, alt text, meta).
+**Seed inicial** se inserta en la misma migración:
+- 4 productos (Identidad Corporativa, Redes Sociales, Suite Mayor destacado, Master Hermes/OpenClaw curso gratis oculto)
+- Variantes, features y secciones (`hero`, `trust_bar`, `pricing`, `services`, `courses` oculta, `about`, `contact`)
+- Trust items del homepage
 
 ---
 
-## Phase 2 — Lovable Cloud + Auth + Admin/Client portals + Stripe
+## 2. Server functions (`createServerFn`)
 
-### Enable Lovable Cloud
-Then create the full schema in one migration with GRANTs + RLS:
+Archivo `src/lib/catalog.functions.ts`:
+- `listProductsPublic({ types?, onlyVisible })` — para páginas públicas (admin client + filtros).
+- `listProductsAdmin()` — todos los productos con variantes/features (requiere admin).
+- `upsertProduct`, `deleteProduct`, `reorderProducts`
+- `upsertVariant`, `deleteVariant`
+- `upsertFeature`, `deleteFeature`, `reorderFeatures`
+- `listSections`, `upsertSection`, `toggleSectionVisibility`, `reorderSections`
+- `listHomepageBlocks`, `upsertBlock`, `deleteBlock`, `reorderBlocks`
 
-**Tables**: `profiles`, `clients`, `subscriptions`, `client_phases`, `tasks`, `messages`, `files`, `activity_log`.
+Todas usan `requireSupabaseAuth` + verifican rol admin para mutaciones. Las funciones públicas usan `supabaseAdmin` con filtro `is_visible = true` y SELECT explícito de columnas seguras.
 
-**Roles**: separate `user_roles` table + `app_role` enum (`admin`, `client`) + `has_role()` SECURITY DEFINER function (per template rules — never store role on profiles). I'll diverge slightly from your spec here for security; `profiles.role` would enable privilege escalation.
-
-**RLS** (using `has_role`):
-- `profiles`: self read/write; admin read all
-- `clients`, `subscriptions`, `client_phases`, `tasks`, `files`, `activity_log`: admin full CRUD; clients read rows linked to their own client record
-- `messages`: admin all; client only their thread
-
-**Storage bucket**: `gutnber-files` (private), structured `{client_id}/{filename}`.
-
-**Trigger**: `handle_new_user()` → auto-create `profiles` row on signup.
-
-### Auth
-- Email/password + Google (via Lovable broker + `configure_social_auth`).
-- `/auth` page: login + signup tabs.
-- `/auth/reset-password` page (required by template auth rules).
-- `_authenticated` pathless layout route guards `/admin/*` and `/portal/*`.
-- Post-login redirect: admin → `/admin`, client → `/portal`. Done via `has_role` check inside `_authenticated.tsx`.
-
-### Stripe (seamless, pending your answer to Q1)
-- Run `recommend_payment_provider` → enable `payments` (likely Stripe given service-business model).
-- Create 3 products + variants via `batch_create_product` after enabling.
-- `createServerFn` `createCheckoutSession({ variantId })` returns Stripe session URL.
-- Webhook at `src/routes/api/public/stripe-webhook.ts`: verify signature, on `checkout.session.completed` + `invoice.paid` upsert into `subscriptions` and link to `clients`.
-
-### Admin Dashboard (`/admin`)
-- Sidebar layout (shadcn `Sidebar`, collapsible to icon rail on mobile).
-- `/admin` home: 4 metric cards (active clients, MRR, pending tasks, unread messages), client list + urgent tasks (left), phase tracker + messages panel for selected client (right).
-- `/admin/clients/$id` with 4 tabs:
-  - **Resumen** — info card, Stripe status, edit modal, quick actions
-  - **Fases y Tareas** — horizontal phase stepper + kanban (Todo / En Proceso / Bloqueado / Listo) with `@dnd-kit/core` drag-drop
-  - **Mensajes** — real-time chat via Supabase Realtime channel per `client_id`, channel switcher (Interno/WhatsApp/Email)
-  - **Archivos** — grid by category, drag-drop upload to Storage
-- All admin pages use TanStack Query for cache + invalidation.
-
-### Client Portal (`/portal`)
-- Plan + status card
-- Read-only phase progress
-- Messages (reply-only thread with Henry)
-- Files (download deliverables)
-- "Manage billing" → Stripe Customer Portal link via `createServerFn`
-
-### Validation
-- Sign up → auto-promoted admin (using whatever email you give me) lands on `/admin`. Second account lands on `/portal`. Stripe test checkout completes → subscription row appears. Webhook verified via Stripe CLI or test event.
+**Stripe sync queda fuera de esta entrega** (requiere habilitar Stripe primero). Dejo el campo `stripe_price_id` editable manualmente; cuando habilitemos Stripe creamos `syncVariantToStripe`.
 
 ---
 
-## Phase 3 — Dynamic CMS catalog
+## 3. Admin UI
 
-### New tables (migration #2)
-`products`, `product_variants`, `product_features`, `product_addons`, `site_sections`, `homepage_blocks`, `purchases`. GRANTs + RLS:
-- Public `SELECT` where `is_visible = true` (anon + authenticated).
-- Admin full CRUD via `has_role('admin')`.
-- `purchases`: admin all; client reads own.
+### `/admin` (rediseño)
+Sidebar con secciones:
+- 📊 Resumen (leads count + último contacto)
+- 📇 Leads (lo actual)
+- 🛒 **Catálogo** → Productos / Cursos / Add-ons
+- 📄 **Secciones del sitio**
+- ⭐ **Bloques del hero**
 
-### Seed data
-Migration seeds the 3 plans, the hidden Hermes/OpenClaw course, the 7 site_sections (courses hidden), and default homepage_blocks (trust bar items).
+### `/admin/catalog`
+- Tabs: Todos / Planes / Cursos / Add-ons
+- Botón "+ Nuevo producto"
+- Lista drag-to-reorder con `@dnd-kit/sortable`
+- Cards colapsables (collapsed: handle, type badge, título, precio, toggles Visible/Destacado; expanded: form completo con variantes y features editables inline)
+- Campos especiales según `type`:
+  - `course`: URL contenido, checkbox "Gratis", select de acceso
+  - `addon`: toggle "Cotización requerida" → oculta precio, muestra `pricing_note`
+- Guardado inmediato + toast
 
-### Admin: `/admin/catalog`
-- Sidebar gets "Catálogo" group with 4 sub-items.
-- Tabs: Productos y planes / Cursos y masters / Secciones del sitio / Bloques del hero.
-- Drag-to-reorder via `@dnd-kit/sortable` (writes `sort_order`).
-- Collapsed product card: drag handle, type badge, title, price summary, Visible + Destacado toggles.
-- Expanded inline editor: title, subtitle, badge, slug (auto from title, editable), description, variants table (label/price/Stripe Price ID/delete + add row), features checklist (drag-reorderable), Guardar/Descartar.
-- Type-specific fields:
-  - `course`: content URL, "Gratis" checkbox, access level (público / clientes activos / con compra)
-  - `addon`: "Cotización requerida" toggle hides Stripe fields, shows `pricing_note`
-- Sections tab: list with eye toggle (immediate write), inline markdown editor.
-- Hero blocks tab: icon name input (Tabler icon name), value, title, visible toggle.
+### `/admin/sections`
+- Lista drag-to-reorder
+- Toggle 👁 visibilidad (update inmediato)
+- Editor inline (textarea con soporte markdown básico) para `title`, `subtitle`, `body`
 
-### Stripe sync
-On variant save (`createServerFn` with admin guard):
-1. If `stripe_price_id` empty AND `billing_period` not in (`free`,`quote`) → create Stripe Price (and Product if missing), persist returned id.
-2. If `stripe_price_id` present → leave alone.
-3. Toast on success; async, non-blocking save.
-
-Free products → no Stripe; checkout button inserts a `purchases` row with `status='paid'` and unlocks course content.
-
-### Refactor public pages to read from Supabase
-- `/precios` → `products` where visible, ordered, featured one highlighted.
-- `/` → render `site_sections` in `sort_order`, pricing from `products`, trust bar from `homepage_blocks`.
-- `/servicios` → `products` type in (`plan`,`addon`).
-- Empty state when no rows: friendly card linking to `/admin/catalog`.
-- All reads via public `createServerFn` using `supabaseAdmin` scoped with `WHERE is_visible = true` (prerender-safe).
-
-### Validation
-- Toggle Visible/Destacado on a product → public site reflects immediately after navigation/refresh.
-- Add a 4th plan in admin → it shows on /precios in the correct order.
-- Stripe sync creates a Price; copying it into checkout works in test mode.
+### `/admin/hero-blocks`
+- Lista de bloques con icono (input texto con nombre de lucide-react icon), value, title, toggle visible, agregar/eliminar
 
 ---
 
-## Technical notes / divergences from brief
+## 4. Páginas públicas (refactor)
 
-- **Roles in `user_roles`, not `profiles.role`** — security best-practice; prevents privilege escalation. I'll add a `role` view helper but never store it on profiles.
-- **TanStack Router**, not React Router DOM (template constraint).
-- **No Supabase Edge Functions** — all server logic in `createServerFn` / server routes (template rule).
-- **TanStack Query**, not SWR — already wired.
-- **`@dnd-kit/core` + `@dnd-kit/sortable`** — installed in Phase 2/3.
-- **Markdown editor**: simple `react-markdown` preview + `<textarea>` source (lightweight). Can upgrade to TipTap later if needed.
-- **Calendly + WhatsApp + founder photo**: placeholders until you provide assets/URLs.
+Cada página usa `ensureQueryData` + `useSuspenseQuery` con server function pública:
+
+- **`/`** — Lee `site_sections` ordenadas, renderiza cada sección según `section_key`. Pricing y trust bar leen sus tablas. Si está oculta no se renderiza.
+- **`/precios`** — `listProductsPublic({ types:['plan'] })`. Destacado = `is_featured`. Card vacío si no hay productos con link a `/admin/catalog`.
+- **`/servicios`** — `listProductsPublic({ types:['plan','addon'] })` agrupados.
+- **`/nosotros`, `/contacto`** — Leen su `site_section` para título/subtítulo/body editables (estructura visual se mantiene).
+
+Empty states: si no hay datos, mensaje amigable + link admin (solo visible si `isAdmin`).
 
 ---
 
-## Suggested delivery order
+## 5. Detalles técnicos
 
-1. **Approve plan** → I ask the 6 clarifying questions.
-2. **Phase 1** (public site, static) — ~1 build cycle.
-3. **Phase 2** (Cloud + auth + admin/portal + Stripe) — largest phase.
-4. **Phase 3** (CMS + dynamic public pages) — refactor + new admin section.
+- Iconos: uso **lucide-react** (ya instalado) en lugar de Tabler — el admin guarda nombres tipo `"shield-check"` y mapeo dinámico vía `dynamicIconImports`.
+- Drag-and-drop: instalo `@dnd-kit/core` `@dnd-kit/sortable`.
+- Markdown ligero: render con `react-markdown` (instalo) o textarea plano si prefieres menos peso — uso `react-markdown`.
+- Slugs: auto-generados desde el título, editables.
+- Cache invalidation: cada mutación llama `queryClient.invalidateQueries(['catalog', ...])` y `router.invalidate()`.
 
-If you'd rather collapse Phase 1 into Phase 3 (skip the static intermediate and go straight to CMS-driven), say so and I'll merge them — costs a bit more upfront but no throwaway code.
+---
+
+## Fuera de alcance (lo dejamos para después)
+
+- **Stripe sync real** (necesita habilitar pagos primero).
+- **Tabla `purchases`** y flujo de checkout (necesita Stripe + tabla `clients`).
+- **Acceso a contenido de cursos pagados** (depende de purchases).
+
+Te confirmo cuando termines de revisar y arranco la migración + código.
