@@ -16,8 +16,8 @@ export function Footer() {
 
           {/* Services */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-background/90">Servicios</h4>
-            <ul className="mt-4 space-y-2 text-sm text-background/70">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground/90">Servicios</h4>
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li><Link to="/servicios" className="hover:text-primary transition-colors">Identidad Corporativa</Link></li>
               <li><Link to="/servicios" className="hover:text-primary transition-colors">Redes Sociales</Link></li>
               <li><Link to="/servicios" className="hover:text-primary transition-colors">CRM & Automatización</Link></li>
@@ -28,8 +28,8 @@ export function Footer() {
 
           {/* Company */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-background/90">Empresa</h4>
-            <ul className="mt-4 space-y-2 text-sm text-background/70">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground/90">Empresa</h4>
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li><Link to="/nosotros" className="hover:text-primary transition-colors">Nosotros</Link></li>
               <li><Link to="/precios" className="hover:text-primary transition-colors">Planes</Link></li>
               <li><Link to="/contacto" className="hover:text-primary transition-colors">Contacto</Link></li>
@@ -38,8 +38,8 @@ export function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-background/90">Contacto</h4>
-            <ul className="mt-4 space-y-3 text-sm text-background/70">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground/90">Contacto</h4>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-primary" />
                 <a href="tel:+526461602827" className="hover:text-primary transition-colors">646 160 2827</a>
@@ -56,11 +56,11 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 border-t border-background/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-background/50">
+        <div className="mt-10 border-t border-border/30 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground/70">
             © {new Date().getFullYear()} Gutnber. Todos los derechos reservados.
           </p>
-          <p className="text-xs text-background/50">Hecho en Ensenada, BC 🇲🇽</p>
+          <p className="text-xs text-muted-foreground/70">Hecho en Ensenada, BC 🇲🇽</p>
         </div>
       </div>
     </footer>
