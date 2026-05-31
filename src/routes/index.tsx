@@ -1,153 +1,137 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { useRef } from "react";
-import {
-  Palette,
-  Share2,
-  Cpu,
-  Phone,
-  Globe,
-  Video,
-  ShieldCheck,
-  Sparkles,
-  ArrowUpRight,
-  Quote,
-  Plus,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Plus } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Gutnber — Estudio Digital Familiar | Ensenada, BC" },
-      { name: "description", content: "Diseño, redes sociales, CRM e IA con acabado de autor. Artesanal pero escalable, en Ensenada, BC." },
+      { name: "description", content: "Diseño, redes sociales, CRM e IA labrado a mano en Ensenada, BC. Artesanal pero escalable." },
       { property: "og:title", content: "Gutnber — Estudio Digital Familiar" },
-      { property: "og:description", content: "Diseño, redes sociales, CRM e IA con acabado de autor." },
+      { property: "og:description", content: "Diseño, redes sociales, CRM e IA labrado a mano." },
     ],
   }),
   component: Index,
 });
 
-function BentoCard({
-  className = "",
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
+function Brace({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <span className={`brace ${className}`}>{children}</span>;
+}
+
+function SectionMark({ n, label }: { n: string; label: string }) {
   return (
-    <div
-      ref={ref}
-      onMouseMove={(e) => {
-        const r = ref.current?.getBoundingClientRect();
-        if (!r) return;
-        ref.current!.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        ref.current!.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }}
-      className={`bento-card p-6 sm:p-8 ${className}`}
-    >
-      {children}
+    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+      <div className="flex items-center gap-3">
+        <span className="font-bold text-foreground">{n}</span>
+        <span className="h-px w-10 bg-foreground/40" />
+        <Brace>{label}</Brace>
+      </div>
+      <span className="hidden sm:inline">— Ensenada / 31.8667° N, 116.5964° W</span>
     </div>
   );
 }
 
+function Counter() {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf: number;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / 1400);
+      setV(Math.round(p * 100));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return <span className="flicker tabular-nums">{v.toString().padStart(3, "0")} %</span>;
+}
+
 function Index() {
   return (
-    <div className="relative overflow-hidden bg-background text-foreground">
-      {/* AURORA BACKDROP */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] aurora" />
+    <div className="relative bg-background text-foreground">
+      {/* INTRO / HERO */}
+      <section className="relative min-h-[92vh] vignette">
+        {/* Corner labels */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute left-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:left-8 sm:top-8">
+            <Brace>Estudio · Familiar</Brace>
+          </div>
+          <div className="absolute right-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:right-8 sm:top-8">
+            <Brace>EST · 1994</Brace>
+          </div>
+          <div className="absolute bottom-4 left-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:left-8">
+            31.8667° N, 116.5964° W
+          </div>
+          <div className="absolute bottom-4 right-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:right-8">
+            <Brace>HEADPHONES RECOMMENDED</Brace>
+          </div>
+        </div>
 
-      {/* HERO */}
-      <section className="relative">
-        <div className="mx-auto max-w-7xl px-4 pt-20 pb-12 sm:px-6 lg:px-8 lg:pt-28">
+        <div className="mx-auto flex min-h-[92vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-primary/80"
+            className="text-[11px] uppercase tracking-[0.35em] text-foreground/70"
           >
-            <span className="h-px w-10 bg-primary/60" />
-            Estudio Digital · Ensenada, BC · Est. 1994
+            <Brace>GUTNBER · ENSENADA · BC</Brace>
           </motion.div>
 
-          <div className="mt-8 grid items-end gap-10 lg:grid-cols-12">
-            <motion.h1
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-8 font-display text-[clamp(2.75rem,7vw,6.25rem)] font-bold leading-[0.95] tracking-tight"
-            >
-              Marcas que
-              <span className="italic font-medium text-gradient-gold"> respiran </span>
-              <br className="hidden sm:block" />
-              tecnología y
-              <span className="italic font-medium text-gradient-gold"> alma. </span>
-            </motion.h1>
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            className="bignum mt-10 text-[clamp(3.5rem,12vw,11rem)]"
+          >
+            <Brace>gutnber</Brace>
+          </motion.h1>
 
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.15 }}
-              className="lg:col-span-4"
+          {/* halftone strip */}
+          <div className="mt-8 h-12 w-[min(720px,90%)] halftone opacity-70" />
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="mt-10 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base"
+          >
+            <Brace>
+              Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en
+              familia con la disciplina de 30 años en tecnología.
+            </Brace>
+          </motion.p>
+
+          <div className="mt-12 flex flex-col items-center gap-3">
+            <Link
+              to="/precios"
+              className="marker-bg inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] hover:brightness-95 transition"
             >
-              <p className="text-base text-muted-foreground sm:text-lg">
-                Henry y su equipo familiar diseñan identidad, redes, sitios y CRM con IA. <span className="text-foreground">Cada pixel, cada llamada, cada workflow — labrado a mano.</span>
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Button asChild size="lg" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-6">
-                  <Link to="/precios">
-                    Ver planes <ArrowUpRight className="ml-1.5 h-4 w-4" />
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="ghost" className="rounded-full border border-foreground/15 hover:bg-foreground/5">
-                  <Link to="/contacto">Agendar llamada</Link>
-                </Button>
-              </div>
-            </motion.div>
+              CLICK TO ENTER <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+            <span className="text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+              <Brace>VER PLANES</Brace>
+            </span>
           </div>
 
-          {/* Hairline + key stats */}
-          <div className="mt-16">
-            <div className="hairline" />
-            <div className="grid grid-cols-2 gap-6 py-6 text-sm sm:grid-cols-4">
-              {[
-                ["30+", "años en tecnología"],
-                ["20+", "años en diseño"],
-                ["100%", "atención directa"],
-                ["∞", "revisiones de diseño"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex items-baseline gap-3">
-                  <span className="font-display text-3xl text-primary">{k}</span>
-                  <span className="text-muted-foreground">{v}</span>
-                </div>
-              ))}
-            </div>
-            <div className="hairline" />
+          <div className="mt-16 text-xs tracking-[0.3em] text-foreground/70">
+            <Counter />
           </div>
         </div>
       </section>
 
-      {/* MARQUEE */}
-      <section className="relative overflow-hidden border-y border-border/40 bg-emerald-deep/30 py-5">
-        <div className="marquee-track flex w-max gap-12 whitespace-nowrap font-display text-2xl text-foreground/40">
+      {/* MARQUEE — tech tags */}
+      <section className="overflow-hidden border-y border-foreground/20 bg-background py-3">
+        <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap text-sm uppercase tracking-[0.2em]">
           {Array.from({ length: 2 }).map((_, k) => (
-            <div key={k} className="flex items-center gap-12">
-              {[
-                "Identidad",
-                "Redes",
-                "Webmaster",
-                "CRM",
-                "AI Voice",
-                "GoHighLevel",
-                "n8n",
-                "Airtable",
-                "Diseño Ilimitado",
-                "Ensenada, BC",
-              ].map((w) => (
-                <span key={w + k} className="flex items-center gap-12">
-                  <span>{w}</span>
-                  <Plus className="h-4 w-4 text-primary/60" />
+            <div key={k} className="flex items-center gap-8">
+              {["001", "FIGMA", "GOHIGHLEVEL", "N8N", "AIRTABLE", "REACT", "TYPESCRIPT", "STRIPE", "META ADS", "AI VOICE", "AUTO DIALER", "WEBMASTER"].map((w, i) => (
+                <span key={`${k}-${i}`} className="flex items-center gap-8">
+                  <span className={i === 0 ? "marker-bg px-2 py-0.5" : ""}>
+                    {i === 0 ? w : <Brace>{w}</Brace>}
+                  </span>
+                  <Plus className="h-3 w-3 opacity-60" />
                 </span>
               ))}
             </div>
@@ -155,252 +139,223 @@ function Index() {
         </div>
       </section>
 
-      {/* BENTO — SERVICES */}
-      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-        <div className="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <div className="text-xs uppercase tracking-[0.3em] text-primary/80">— 01 / Capacidades</div>
-            <h2 className="mt-3 max-w-2xl font-display text-4xl sm:text-5xl">
-              Una sola casa para todo lo que tu marca necesita.
+      {/* 002 — SERVICES */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+        <SectionMark n="002" label="CAPACIDADES" />
+        <div className="mt-10 grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <h2 className="bignum text-[clamp(2.5rem,5vw,4.5rem)]">
+              <Brace>SEIS</Brace>
+              <br />
+              <span className="italic font-light">disciplinas,</span>
+              <br />
+              <Brace>UN</Brace>
+              <br />
+              <span className="italic font-light">estándar.</span>
             </h2>
+            <p className="mt-6 max-w-sm text-sm text-foreground/70">
+              <Brace>
+                Hechas en familia, escaladas con IA. Henry firma cada entrega —
+                sin intermediarios, sin call centers.
+              </Brace>
+            </p>
           </div>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Seis disciplinas, un mismo estándar. Hechas en familia, escaladas con IA.
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-6 md:grid-rows-[auto_auto_auto] auto-rows-[minmax(220px,auto)]">
-          <BentoCard className="md:col-span-4 md:row-span-2 flex flex-col justify-between min-h-[420px]">
-            <div className="flex items-start justify-between">
-              <Palette className="h-7 w-7 text-primary" />
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">01</span>
-            </div>
-            <div>
-              <h3 className="font-display text-3xl sm:text-4xl">Identidad Corporativa</h3>
-              <p className="mt-3 max-w-md text-sm text-muted-foreground">
-                Logotipo, paleta, tipografía, tarjetas, lonas, flyers. Sistemas visuales completos — labrados hasta el último píxel.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2 text-xs">
-                {["Logo", "Brand Book", "Print", "Digital"].map((t) => (
-                  <span key={t} className="rounded-full border border-foreground/15 px-3 py-1 text-foreground/70">{t}</span>
-                ))}
-              </div>
-            </div>
-          </BentoCard>
-
-          <BentoCard className="md:col-span-2 flex flex-col justify-between">
-            <Share2 className="h-7 w-7 text-primary" />
-            <div>
-              <h3 className="font-display text-2xl">Redes Sociales</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Facebook, Instagram, Meta Business, Google Ads.</p>
-            </div>
-          </BentoCard>
-
-          <BentoCard className="md:col-span-2 flex flex-col justify-between">
-            <Globe className="h-7 w-7 text-primary" />
-            <div>
-              <h3 className="font-display text-2xl">Webmaster</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Sitios, mantenimiento, correos corporativos.</p>
-            </div>
-          </BentoCard>
-
-          <BentoCard className="md:col-span-3 relative overflow-hidden shimmer">
-            <div className="flex items-start justify-between">
-              <Cpu className="h-7 w-7 text-primary" />
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">CRM</span>
-            </div>
-            <h3 className="mt-6 font-display text-2xl sm:text-3xl">GoHighLevel · n8n · Airtable</h3>
-            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              Pipelines automáticos. Seguimiento por SMS, email y llamada — corriendo 24/7 mientras duermes.
-            </p>
-          </BentoCard>
-
-          <BentoCard className="md:col-span-3 bg-[linear-gradient(135deg,oklch(0.30_0.07_165),oklch(0.20_0.035_165))] relative">
-            <div className="flex items-start justify-between">
-              <Phone className="h-7 w-7 text-primary" />
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">AI Voice</span>
-            </div>
-            <h3 className="mt-6 font-display text-2xl sm:text-3xl">Asistente con voz IA</h3>
-            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              Recibe y emite llamadas. Auto dialer. Tu marca contesta antes de que el cliente cuelgue.
-            </p>
-          </BentoCard>
-
-          <BentoCard className="md:col-span-2 flex flex-col justify-between">
-            <Video className="h-7 w-7 text-primary" />
-            <div>
-              <h3 className="font-display text-2xl">Video + IA Media</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Edición, motion y assets generados con IA.</p>
-            </div>
-          </BentoCard>
-
-          <BentoCard className="md:col-span-4 flex items-center justify-between gap-6">
-            <div>
-              <div className="text-xs uppercase tracking-[0.3em] text-primary/80">Todo en uno</div>
-              <h3 className="mt-2 font-display text-2xl sm:text-3xl">
-                ¿No sabes por dónde empezar? Hablemos.
-              </h3>
-            </div>
-            <Button asChild size="lg" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
-              <Link to="/contacto">Agendar <ArrowUpRight className="ml-1.5 h-4 w-4" /></Link>
-            </Button>
-          </BentoCard>
+          <div className="lg:col-span-7">
+            <ol className="divide-y divide-foreground/15 border-y border-foreground/20">
+              {[
+                ["01", "IDENTIDAD CORPORATIVA", "Logo · paleta · tipografía · print · digital."],
+                ["02", "REDES SOCIALES", "Facebook · Instagram · Meta Business · Google Ads."],
+                ["03", "WEBMASTER & SITIOS", "Mantenimiento · websites · correos corporativos."],
+                ["04", "VIDEO + AI MEDIA", "Edición, motion y assets generados con IA."],
+                ["05", "CRM & AUTOMATIZACIÓN", "GoHighLevel · n8n · Airtable. SMS, email, llamadas."],
+                ["06", "AI VOICE & AUTO DIALER", "Asistente que recibe y emite llamadas 24/7."],
+              ].map(([n, t, d]) => (
+                <li
+                  key={n}
+                  className="group grid grid-cols-12 gap-4 py-5 transition-colors hover:bg-foreground/[0.03]"
+                >
+                  <span className="col-span-2 text-xs tracking-[0.2em] text-foreground/60 sm:col-span-1">
+                    {n}
+                  </span>
+                  <span className="col-span-10 text-base font-semibold uppercase tracking-wider sm:col-span-4">
+                    <Brace>{t}</Brace>
+                  </span>
+                  <span className="col-span-12 text-sm text-foreground/70 sm:col-span-6">
+                    {d}
+                  </span>
+                  <ArrowUpRight className="hidden h-4 w-4 self-center text-foreground/40 transition group-hover:text-accent group-hover:translate-x-1 sm:col-span-1 sm:block" />
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
 
-      {/* FOUNDER — EDITORIAL */}
-      <section className="relative border-y border-border/30 bg-emerald-deep/40">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-12 lg:px-8">
+      {/* 003 — FOUNDER halftone block */}
+      <section className="border-y border-foreground/20 bg-foreground text-background">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-12">
           <div className="lg:col-span-5 relative">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
+            <div className="relative aspect-square overflow-hidden border border-background/20">
               <img
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=900&h=1125&fit=crop&crop=face"
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=900&h=900&fit=crop&crop=face"
                 alt="Henry — Fundador de Gutnber"
-                className="h-full w-full object-cover grayscale contrast-110"
+                className="h-full w-full object-cover grayscale contrast-125 mix-blend-screen opacity-90"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between">
-                <div>
-                  <div className="text-xs uppercase tracking-[0.3em] text-primary">Henry</div>
-                  <div className="font-display text-2xl">Fundador</div>
-                </div>
-                <Sparkles className="h-5 w-5 text-primary" />
+              <div className="absolute inset-0 halftone opacity-15 mix-blend-difference" />
+              <div className="absolute bottom-3 left-3 text-[10px] uppercase tracking-[0.3em] text-background/80">
+                <Brace>SUBJECT · HENRY · FUNDADOR</Brace>
               </div>
             </div>
           </div>
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <div className="text-xs uppercase tracking-[0.3em] text-primary/80">— 02 / Filosofía</div>
-            <h2 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.05]">
-              No vendemos servicios.
+            <div className="text-[10px] uppercase tracking-[0.3em] text-background/60">
+              003 — <Brace>FILOSOFIA</Brace>
+            </div>
+            <h2 className="bignum mt-6 text-[clamp(2.25rem,5vw,4.5rem)]">
+              <Brace>NO VENDEMOS</Brace>
               <br />
-              <span className="italic text-gradient-gold">Heredamos oficio.</span>
+              <span className="italic font-light">servicios.</span>
+              <br />
+              <Brace>HEREDAMOS</Brace>
+              <span className="ml-3 italic font-light">oficio.</span>
             </h2>
-            <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-              30 años en IT. 20 en diseño. Una familia en Ensenada que trata cada marca como si fuera la propia. Sin intermediarios. Sin call centers. Tú, Henry, y obra terminada.
+            <p className="mt-6 max-w-xl text-sm text-background/75 sm:text-base">
+              <Brace>
+                30 años en IT. 20 en diseño. Una familia en Ensenada que trata cada marca
+                como si fuera la propia. Tú, Henry, y obra terminada.
+              </Brace>
             </p>
-            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-border/30 pt-8">
+            <div className="mt-10 grid grid-cols-3 gap-6 border-t border-background/20 pt-6 text-xs">
               {[
-                ["Sin contrato", "Cancelas cuando quieras"],
-                ["Stripe", "Pagos cifrados, sin sorpresas"],
-                ["Diseño ∞", "Hasta lograr tu visión"],
+                ["SIN CONTRATO", "cancelas cuando quieras"],
+                ["STRIPE", "pagos cifrados"],
+                ["DISEÑO ∞", "hasta lograr tu visión"],
               ].map(([t, s]) => (
                 <div key={t}>
-                  <ShieldCheck className="h-4 w-4 text-primary" />
-                  <div className="mt-2 text-sm font-medium">{t}</div>
-                  <div className="text-xs text-muted-foreground">{s}</div>
+                  <div className="font-bold uppercase tracking-widest"><Brace>{t}</Brace></div>
+                  <div className="mt-1 text-background/60">{s}</div>
                 </div>
               ))}
             </div>
             <div className="mt-10">
-              <Button asChild variant="ghost" className="rounded-full border border-foreground/15 hover:bg-foreground/5">
-                <Link to="/nosotros">Nuestra historia <ArrowUpRight className="ml-1.5 h-4 w-4" /></Link>
-              </Button>
+              <Link
+                to="/nosotros"
+                className="inline-flex items-center gap-2 border border-background/40 px-4 py-2 text-xs uppercase tracking-[0.25em] hover:bg-background hover:text-foreground transition"
+              >
+                TAP TO OPEN <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* PRICING */}
-      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-        <div className="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <div className="text-xs uppercase tracking-[0.3em] text-primary/80">— 03 / Planes</div>
-            <h2 className="mt-3 max-w-2xl font-display text-4xl sm:text-5xl">
-              Suscripción mensual. Resultado de autor.
-            </h2>
-          </div>
-          <Link to="/precios" className="text-sm text-primary hover:opacity-80 inline-flex items-center gap-1">
-            Comparar todo <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </div>
+      {/* 004 — PRICING */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+        <SectionMark n="004" label="PLANES · MXN / MES" />
+        <h2 className="bignum mt-8 text-[clamp(2.25rem,5vw,4.5rem)]">
+          <Brace>SUSCRIPCION</Brace>
+          <span className="italic font-light"> mensual,</span>
+          <br />
+          <span className="italic font-light">resultado de </span>
+          <Brace>AUTOR</Brace>.
+        </h2>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="mt-12 grid gap-0 border border-foreground/20 lg:grid-cols-3">
           {[
             {
-              name: "Identidad",
+              n: "01",
+              name: "IDENTIDAD",
               price: "1,200",
-              period: "MXN / mes",
               features: ["Diseños ilimitados", "Logo · paleta · tipografía", "Tarjetas, lonas, flyers", "Digitalización incluida"],
             },
             {
-              name: "Redes",
+              n: "02",
+              name: "REDES",
               price: "1,800",
-              period: "MXN / mes",
               features: ["Facebook · Instagram", "Correos & website", "Planeación semanal", "Estrategia orgánica + paga"],
             },
             {
-              name: "Suite Mayor",
+              n: "03",
+              name: "SUITE MAYOR",
               price: "3,500",
-              period: "MXN / mes",
               featured: true,
               features: ["Todo lo anterior", "CRM GoHighLevel incluido", "SMS · email · llamadas auto", "AI Voice + Auto Dialer", "Integraciones a medida"],
             },
-          ].map((plan) => (
+          ].map((p) => (
             <div
-              key={plan.name}
-              className={`relative rounded-3xl p-8 ${
-                plan.featured
-                  ? "bg-[linear-gradient(180deg,oklch(0.32_0.07_165),oklch(0.20_0.035_165))] border border-primary/40 shadow-[0_30px_80px_-30px_oklch(0.78_0.13_88_/_0.4)]"
-                  : "border border-border/60 bg-card"
+              key={p.n}
+              className={`relative flex flex-col p-8 border-foreground/20 lg:border-l first:lg:border-l-0 border-t lg:border-t-0 ${
+                p.featured ? "bg-foreground text-background" : ""
               }`}
             >
-              {plan.featured && (
-                <div className="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-[10px] uppercase tracking-widest text-primary-foreground">
-                  Más completo
-                </div>
+              {p.featured && (
+                <span className="absolute -top-3 left-6 marker-bg px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.25em]">
+                  MÁS COMPLETO
+                </span>
               )}
-              <div className="flex items-baseline justify-between">
-                <h3 className="font-display text-2xl">{plan.name}</h3>
-                <span className="text-xs text-muted-foreground">{plan.period}</span>
+              <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.3em] opacity-60">
+                <span>{p.n}</span>
+                <span><Brace>MXN / MES</Brace></span>
               </div>
-              <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-xs text-primary">$</span>
-                <span className="font-display text-6xl tracking-tight">{plan.price}</span>
+              <div className="mt-6 text-sm font-bold uppercase tracking-[0.2em]">
+                <Brace>{p.name}</Brace>
               </div>
-              <div className="mt-8 hairline" />
-              <ul className="mt-6 space-y-3">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3 text-sm text-foreground/80">
-                    <Plus className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    {f}
+              <div className="mt-2 flex items-baseline gap-1">
+                <span className="text-xs opacity-60">$</span>
+                <span className="bignum text-6xl">{p.price}</span>
+              </div>
+
+              <ul className="mt-8 flex-1 space-y-2 text-sm">
+                {p.features.map((f) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <Plus className="mt-1 h-3 w-3 shrink-0 opacity-70" />
+                    <span className="opacity-90">{f}</span>
                   </li>
                 ))}
               </ul>
-              <Button
-                asChild
-                className={`mt-10 w-full rounded-full ${
-                  plan.featured
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                    : "bg-foreground/5 text-foreground hover:bg-foreground/10 border border-foreground/15"
+
+              <Link
+                to="/precios"
+                className={`mt-8 inline-flex items-center justify-between border px-4 py-2 text-xs uppercase tracking-[0.25em] transition ${
+                  p.featured
+                    ? "border-background/40 hover:bg-background hover:text-foreground"
+                    : "border-foreground/40 hover:marker-bg"
                 }`}
               >
-                <Link to="/precios">Elegir {plan.name} <ArrowUpRight className="ml-1.5 h-4 w-4" /></Link>
-              </Button>
+                <span>ELEGIR {p.name}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           ))}
         </div>
       </section>
 
-      {/* TESTIMONIALS — EDITORIAL */}
-      <section className="border-y border-border/30 bg-emerald-deep/30">
-        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-          <div className="text-xs uppercase tracking-[0.3em] text-primary/80">— 04 / Voces</div>
-          <h2 className="mt-3 max-w-3xl font-display text-4xl sm:text-5xl">
-            Lo que dicen quienes ya confían en la familia.
-          </h2>
-
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+      {/* 005 — VOICES */}
+      <section className="border-y border-foreground/20">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+          <SectionMark n="005" label="VOCES · CLIENTES" />
+          <div className="mt-12 grid gap-0 border border-foreground/20 md:grid-cols-3">
             {[
               { q: "Gutnber transformó nuestra imagen. El diseño es impecable y la atención de Henry, incomparable.", a: "María G.", r: "Cafetería local" },
               { q: "El CRM y las automatizaciones nos ahorran horas cada semana. Valor increíble por el precio.", a: "Carlos R.", r: "Inmobiliaria" },
               { q: "Finalmente una agencia que habla claro. Henry entiende lo que necesitamos y lo ejecuta.", a: "Ana L.", r: "Consultora" },
             ].map((t, i) => (
-              <div key={i} className="bento-card flex flex-col justify-between p-8 min-h-[260px]">
-                <Quote className="h-6 w-6 text-primary" />
-                <p className="font-display text-xl leading-snug text-foreground/90">"{t.q}"</p>
-                <div className="border-t border-border/30 pt-4">
-                  <div className="text-sm font-medium">{t.a}</div>
-                  <div className="text-xs text-muted-foreground">{t.r}</div>
+              <div
+                key={i}
+                className="flex flex-col justify-between gap-8 p-8 border-foreground/20 md:border-l first:md:border-l-0 border-t md:border-t-0"
+              >
+                <div className="text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+                  <Brace>NO · 00{i + 1}</Brace>
+                </div>
+                <p className="text-base leading-snug">
+                  <span className="marker-bg px-1">"</span>
+                  {t.q}
+                  <span className="marker-bg px-1">"</span>
+                </p>
+                <div className="text-xs uppercase tracking-[0.2em]">
+                  <div className="font-bold">{t.a}</div>
+                  <div className="text-foreground/60">{t.r}</div>
                 </div>
               </div>
             ))}
@@ -408,28 +363,43 @@ function Index() {
         </div>
       </section>
 
-      {/* CTA FINAL */}
-      <section className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-[linear-gradient(135deg,oklch(0.28_0.06_165),oklch(0.18_0.03_165))] px-6 py-20 text-center sm:px-12">
-          <div className="absolute inset-0 aurora opacity-60" />
-          <div className="relative">
-            <div className="text-xs uppercase tracking-[0.3em] text-primary">— Tu marca, el próximo capítulo</div>
-            <h2 className="mt-4 font-display text-4xl sm:text-6xl leading-[1.05]">
-              Hablemos como
-              <span className="italic text-gradient-gold"> familia.</span>
+      {/* 006 — CTA */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+        <SectionMark n="006" label="CONTACTO" />
+        <div className="mt-10 grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <h2 className="bignum text-[clamp(2.5rem,7vw,6rem)]">
+              <Brace>HABLEMOS</Brace>
+              <br />
+              <span className="italic font-light">como </span>
+              <Brace>FAMILIA</Brace>.
             </h2>
-            <p className="mx-auto mt-5 max-w-xl text-muted-foreground">
-              Una llamada con Henry. Sin compromiso, sin contratos forzosos. Solo un plan que se ajuste a ti.
-            </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg" className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-7">
-                <Link to="/contacto">Agendar llamada <ArrowUpRight className="ml-1.5 h-4 w-4" /></Link>
-              </Button>
-              <Button asChild size="lg" variant="ghost" className="rounded-full border border-foreground/20 hover:bg-foreground/5">
-                <Link to="/precios">Ver planes</Link>
-              </Button>
-            </div>
           </div>
+          <div className="lg:col-span-4 flex flex-col justify-end gap-6">
+            <p className="text-sm text-foreground/70">
+              <Brace>
+                Una llamada con Henry. Sin compromiso. Sin contratos forzosos.
+                Solo un plan que se ajuste a ti.
+              </Brace>
+            </p>
+            <Link
+              to="/contacto"
+              className="marker-bg inline-flex items-center justify-between px-5 py-3 text-xs font-bold uppercase tracking-[0.3em] hover:brightness-95 transition"
+            >
+              AGENDAR LLAMADA <ArrowUpRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/precios"
+              className="inline-flex items-center justify-between border border-foreground/40 px-5 py-3 text-xs uppercase tracking-[0.3em] hover:bg-foreground hover:text-background transition"
+            >
+              VER PLANES <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+        <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-foreground/20 pt-6 text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+          <span><Brace>END OF TRANSMISSION</Brace></span>
+          <span>ENSENADA · BAJA CALIFORNIA · MX</span>
+          <span className="flicker">— FIN —</span>
         </div>
       </section>
     </div>

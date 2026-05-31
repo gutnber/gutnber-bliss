@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X, LogOut, LayoutDashboard } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Menu, X, LogOut, LayoutDashboard, ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 const navLinks = [
-  { label: "Servicios", to: "/servicios" },
-  { label: "Planes", to: "/precios" },
-  { label: "Nosotros", to: "/nosotros" },
-  { label: "Contacto", to: "/contacto" },
+  { label: "Servicios", to: "/servicios", n: "01" },
+  { label: "Planes", to: "/precios", n: "02" },
+  { label: "Nosotros", to: "/nosotros", n: "03" },
+  { label: "Contacto", to: "/contacto", n: "04" },
 ];
 
 export function Navbar() {
@@ -17,97 +16,93 @@ export function Navbar() {
   const { user, isAdmin, signOut } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/30 bg-background/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2 group">
-          <span className="font-display text-2xl tracking-tight text-foreground">gutnber<span className="text-primary">.</span></span>
+    <header className="sticky top-0 z-40 w-full border-b border-foreground/20 bg-background/85 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="text-sm font-bold uppercase tracking-[0.2em]">
+            <span className="opacity-55">{"{"}</span>gutnber<span className="opacity-55">{"}"}</span>
+          </span>
         </Link>
 
-        {/* Desktop nav */}
         <nav className="hidden items-center gap-6 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              activeProps={{ className: "text-primary font-semibold" }}
-              className={`text-sm font-medium transition-colors hover:text-primary ${
-                pathname === link.to ? "text-primary" : "text-foreground/80"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
-          {isAdmin && (
-            <Button asChild size="sm" variant="outline">
-              <Link to="/admin">
-                <LayoutDashboard className="mr-1.5 h-4 w-4" />
-                Admin
+          {navLinks.map((link) => {
+            const active = pathname === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="group flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em]"
+              >
+                <span className="opacity-50">{link.n}</span>
+                <span className={`${active ? "marker-bg px-1" : "hover:underline underline-offset-4"}`}>
+                  {link.label}
+                </span>
               </Link>
-            </Button>
+            );
+          })}
+          {isAdmin && (
+            <Link to="/admin" className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4">
+              <LayoutDashboard className="h-3.5 w-3.5" /> Admin
+            </Link>
           )}
           {user ? (
-            <Button size="sm" variant="ghost" onClick={() => signOut()}>
-              <LogOut className="mr-1.5 h-4 w-4" />
-              Salir
-            </Button>
+            <button
+              onClick={() => signOut()}
+              className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Salir
+            </button>
           ) : (
-            <Button asChild size="sm" variant="ghost">
-              <Link to="/login">Iniciar sesión</Link>
-            </Button>
+            <Link to="/login" className="text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4">
+              Login
+            </Link>
           )}
-          <Button asChild size="sm" className="ml-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
-            <Link to="/precios">Comenzar</Link>
-          </Button>
+          <Link
+            to="/precios"
+            className="marker-bg inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.25em] hover:brightness-95 transition"
+          >
+            Comenzar <ArrowUpRight className="h-3 w-3" />
+          </Link>
         </nav>
 
-        {/* Mobile toggle */}
         <button
           className="md:hidden"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
         >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
-      {/* Mobile nav */}
       {mobileOpen && (
-        <div className="border-t border-border/40 bg-background px-4 py-4 md:hidden">
-          <nav className="flex flex-col gap-3">
+        <div className="border-t border-foreground/20 bg-background px-4 py-5 md:hidden">
+          <nav className="flex flex-col gap-3 text-[11px] uppercase tracking-[0.25em]">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setMobileOpen(false)}
-                className={`text-sm font-medium ${
-                  pathname === link.to ? "text-primary font-semibold" : "text-foreground/80"
-                }`}
+                className="flex items-center gap-2"
               >
-                {link.label}
+                <span className="opacity-50">{link.n}</span>
+                <span className={pathname === link.to ? "marker-bg px-1" : ""}>{link.label}</span>
               </Link>
             ))}
             {isAdmin && (
-              <Link to="/admin" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-foreground/80">
-                Admin
-              </Link>
+              <Link to="/admin" onClick={() => setMobileOpen(false)}>Admin</Link>
             )}
             {user ? (
-              <button
-                onClick={() => { signOut(); setMobileOpen(false); }}
-                className="text-left text-sm font-medium text-foreground/80"
-              >
-                Salir
-              </button>
+              <button onClick={() => { signOut(); setMobileOpen(false); }} className="text-left">Salir</button>
             ) : (
-              <Link to="/login" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-foreground/80">
-                Iniciar sesión
-              </Link>
+              <Link to="/login" onClick={() => setMobileOpen(false)}>Login</Link>
             )}
-            <Button asChild size="sm" className="mt-2 w-full">
-              <Link to="/precios" onClick={() => setMobileOpen(false)}>
-                Comenzar
-              </Link>
-            </Button>
+            <Link
+              to="/precios"
+              onClick={() => setMobileOpen(false)}
+              className="marker-bg mt-2 inline-flex items-center justify-center px-3 py-2 font-bold"
+            >
+              Comenzar
+            </Link>
           </nav>
         </div>
       )}
