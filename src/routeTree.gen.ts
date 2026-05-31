@@ -17,6 +17,10 @@ import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
+import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
+import { Route as AdminCatalogRouteImport } from './routes/admin.catalog'
+import { Route as AdminBlocksRouteImport } from './routes/admin.blocks'
 
 const ServiciosRoute = ServiciosRouteImport.update({
   id: '/servicios',
@@ -58,6 +62,26 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSectionsRoute = AdminSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLeadsRoute = AdminLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCatalogRoute = AdminCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBlocksRoute = AdminBlocksRouteImport.update({
+  id: '/blocks',
+  path: '/blocks',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -67,6 +91,10 @@ export interface FileRoutesByFullPath {
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/admin/blocks': typeof AdminBlocksRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/sections': typeof AdminSectionsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -76,6 +104,10 @@ export interface FileRoutesByTo {
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/admin/blocks': typeof AdminBlocksRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/sections': typeof AdminSectionsRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -87,6 +119,10 @@ export interface FileRoutesById {
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/admin/blocks': typeof AdminBlocksRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/sections': typeof AdminSectionsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -99,6 +135,10 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/admin/blocks'
+    | '/admin/catalog'
+    | '/admin/leads'
+    | '/admin/sections'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -108,6 +148,10 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/admin/blocks'
+    | '/admin/catalog'
+    | '/admin/leads'
+    | '/admin/sections'
     | '/admin'
   id:
     | '__root__'
@@ -118,6 +162,10 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/admin/blocks'
+    | '/admin/catalog'
+    | '/admin/leads'
+    | '/admin/sections'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -189,14 +237,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/sections': {
+      id: '/admin/sections'
+      path: '/sections'
+      fullPath: '/admin/sections'
+      preLoaderRoute: typeof AdminSectionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/leads': {
+      id: '/admin/leads'
+      path: '/leads'
+      fullPath: '/admin/leads'
+      preLoaderRoute: typeof AdminLeadsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/catalog': {
+      id: '/admin/catalog'
+      path: '/catalog'
+      fullPath: '/admin/catalog'
+      preLoaderRoute: typeof AdminCatalogRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/blocks': {
+      id: '/admin/blocks'
+      path: '/blocks'
+      fullPath: '/admin/blocks'
+      preLoaderRoute: typeof AdminBlocksRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
+  AdminBlocksRoute: typeof AdminBlocksRoute
+  AdminCatalogRoute: typeof AdminCatalogRoute
+  AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminSectionsRoute: typeof AdminSectionsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminBlocksRoute: AdminBlocksRoute,
+  AdminCatalogRoute: AdminCatalogRoute,
+  AdminLeadsRoute: AdminLeadsRoute,
+  AdminSectionsRoute: AdminSectionsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
@@ -214,3 +298,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
