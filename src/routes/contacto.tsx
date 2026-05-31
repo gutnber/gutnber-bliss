@@ -1,0 +1,198 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Mail, Phone, MapPin, MessageCircle, Send, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { FadeIn } from "@/components/FadeIn";
+
+export const Route = createFileRoute("/contacto")({
+  head: () => ({
+    meta: [
+      { title: "Contacto — Gutnber" },
+      { name: "description", content: "Contacta a Gutnber. Agenda una llamada con Henry." },
+      { property: "og:title", content: "Contacto — Gutnber" },
+      { property: "og:description", content: "Contacta a Gutnber. Agenda una llamada con Henry." },
+    ],
+  }),
+  component: ContactoPage,
+});
+
+function ContactoPage() {
+  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      setSubmitted(true);
+    }, 1500);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <FadeIn>
+        <div className="text-center">
+          <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+            Contacto
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
+            ¿Tienes un proyecto en mente? Platiquemos. Henry responde directamente.
+          </p>
+        </div>
+      </FadeIn>
+
+      <div className="mt-12 grid gap-12 lg:grid-cols-2">
+        {/* Form */}
+        <FadeIn direction="left">
+          {submitted ? (
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-8 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Send className="h-6 w-6" />
+              </div>
+              <h2 className="mt-4 text-xl font-semibold text-foreground">¡Mensaje enviado!</h2>
+              <p className="mt-2 text-muted-foreground">
+                Gracias por contactarnos. Henry te responderá lo antes posible.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <Label htmlFor="name">Nombre</Label>
+                <Input id="name" name="name" placeholder="Tu nombre completo" required />
+              </div>
+              <div>
+                <Label htmlFor="email">Correo electrónico</Label>
+                <Input id="email" name="email" type="email" placeholder="hola@ejemplo.com" required />
+              </div>
+              <div>
+                <Label htmlFor="phone">Teléfono</Label>
+                <Input id="phone" name="phone" type="tel" placeholder="646 123 4567" />
+              </div>
+              <div>
+                <Label htmlFor="service">Servicio de interés</Label>
+                <Select name="service">
+                  <SelectTrigger id="service">
+                    <SelectValue placeholder="Selecciona un servicio" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="identidad">Identidad Corporativa</SelectItem>
+                    <SelectItem value="redes">Redes Sociales</SelectItem>
+                    <SelectItem value="suite">Suite Mayor</SelectItem>
+                    <SelectItem value="webmaster">Webmaster / Sitios</SelectItem>
+                    <SelectItem value="video">Video + IA</SelectItem>
+                    <SelectItem value="ai">AI Voice / Agents</SelectItem>
+                    <SelectItem value="crm">CRM / Automatización</SelectItem>
+                    <SelectItem value="otro">Otro</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="message">Mensaje</Label>
+                <Textarea
+                  id="message"
+                  name="message"
+                  placeholder="Cuéntanos sobre tu proyecto..."
+                  rows={5}
+                  required
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-4 w-4" />
+                    Enviar mensaje
+                  </>
+                )}
+              </Button>
+            </form>
+          )}
+        </FadeIn>
+
+        {/* Contact info */}
+        <FadeIn direction="right">
+          <div className="space-y-8">
+            <div className="rounded-2xl border border-border/50 bg-card p-6">
+              <h2 className="text-lg font-semibold text-card-foreground">Información de contacto</h2>
+              <ul className="mt-4 space-y-4">
+                <li className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Phone className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Teléfono</p>
+                    <a href="tel:+526461602827" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                      646 160 2827
+                    </a>
+                  </div>
+                </li>
+                <li className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Mail className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Correo</p>
+                    <a href="mailto:ayuda@gutnber.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                      ayuda@gutnber.com
+                    </a>
+                  </div>
+                </li>
+                <li className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Ubicación</p>
+                    <p className="text-sm text-muted-foreground">Ensenada, Baja California, México</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            {/* WhatsApp CTA */}
+            <a
+              href="https://wa.me/526461602827"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-4 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/5 p-6 transition-colors hover:bg-[#25D366]/10"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white">
+                <MessageCircle className="h-6 w-6 fill-current" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">Escríbenos por WhatsApp</p>
+                <p className="text-sm text-muted-foreground">Respuesta rápida, sin intermediarios.</p>
+              </div>
+            </a>
+
+            {/* Calendly placeholder */}
+            <div className="rounded-2xl border border-border/50 bg-card p-6">
+              <h2 className="text-lg font-semibold text-card-foreground">Agenda una llamada</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Usa nuestro calendario para reservar un espacio con Henry.
+              </p>
+              <div className="mt-4 flex h-48 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
+                <p>Calendly embed — configúralo en /admin</p>
+              </div>
+            </div>
+          </div>
+        </FadeIn>
+      </div>
+    </div>
+  );
+}
