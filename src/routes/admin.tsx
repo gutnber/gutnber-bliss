@@ -14,13 +14,13 @@ export const Route = createFileRoute("/admin")({
   component: AdminLayout,
 });
 
-const nav = [
+const nav: Array<{ to: string; label: string; icon: typeof Inbox; exact?: boolean }> = [
   { to: "/admin", label: "Resumen", icon: LayoutDashboard, exact: true },
   { to: "/admin/leads", label: "Contactos", icon: Inbox },
   { to: "/admin/catalog", label: "Catálogo", icon: Package },
   { to: "/admin/sections", label: "Secciones", icon: LayoutTemplate },
   { to: "/admin/blocks", label: "Bloques", icon: Sparkles },
-] as const;
+];
 
 function AdminLayout() {
   const { user, isAdmin, loading, rolesLoading } = useAuth();
