@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType } from "react";
 import dynamicIconImports from "lucide-react/dynamicIconImports";
 import { HelpCircle, type LucideProps } from "lucide-react";
 
-interface Props extends Omit<LucideProps, "ref"> {
+interface Props extends Omit<LucideProps, "ref" | "name"> {
   name?: string | null;
 }
 
