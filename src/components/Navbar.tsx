@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogOut, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 
 const navLinks = [
   { label: "Servicios", to: "/servicios" },
@@ -13,6 +14,7 @@ const navLinks = [
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { user, isAdmin, signOut } = useAuth();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
@@ -35,6 +37,24 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
+          {isAdmin && (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/admin">
+                <LayoutDashboard className="mr-1.5 h-4 w-4" />
+                Admin
+              </Link>
+            </Button>
+          )}
+          {user ? (
+            <Button size="sm" variant="ghost" onClick={() => signOut()}>
+              <LogOut className="mr-1.5 h-4 w-4" />
+              Salir
+            </Button>
+          ) : (
+            <Button asChild size="sm" variant="ghost">
+              <Link to="/login">Iniciar sesión</Link>
+            </Button>
+          )}
           <Button asChild size="sm" className="ml-2">
             <Link to="/precios">Comenzar</Link>
           </Button>
@@ -66,6 +86,23 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            {isAdmin && (
+              <Link to="/admin" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-foreground/80">
+                Admin
+              </Link>
+            )}
+            {user ? (
+              <button
+                onClick={() => { signOut(); setMobileOpen(false); }}
+                className="text-left text-sm font-medium text-foreground/80"
+              >
+                Salir
+              </button>
+            ) : (
+              <Link to="/login" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-foreground/80">
+                Iniciar sesión
+              </Link>
+            )}
             <Button asChild size="sm" className="mt-2 w-full">
               <Link to="/precios" onClick={() => setMobileOpen(false)}>
                 Comenzar
