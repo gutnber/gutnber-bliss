@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
+import henryPhoto from "@/assets/henry.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
