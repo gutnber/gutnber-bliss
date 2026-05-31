@@ -3,14 +3,14 @@ import { Mail, Phone, MapPin } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-border/40 bg-foreground text-background">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-8 md:grid-cols-4">
+    <footer className="relative border-t border-border/30 bg-emerald-deep/30 text-foreground">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-4">
           {/* Brand */}
           <div className="md:col-span-1">
-            <span className="text-2xl font-bold text-primary">gutnber</span>
-            <p className="mt-2 text-sm text-background/70">
-              Agencia digital familiar. Artesanal pero escalable. Personal pero técnicamente elite.
+            <span className="font-display text-3xl tracking-tight text-foreground">gutnber<span className="text-primary">.</span></span>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Estudio digital familiar. Artesanal pero escalable. Personal pero técnicamente elite.
             </p>
           </div>
 
