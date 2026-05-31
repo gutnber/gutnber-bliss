@@ -32,105 +32,146 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-emerald-deep: var(--emerald-deep);
+  --color-cream: var(--cream);
+  --font-display: 'Syne', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Emerald Prestige — dark, luxurious, gold-accented */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.977 0.004 78.2);
-  --foreground: oklch(0.200 0.040 258.3);
-  --card: oklch(1.000 0.000 263.3);
-  --card-foreground: oklch(0.200 0.040 258.3);
-  --popover: oklch(1.000 0.000 263.3);
-  --popover-foreground: oklch(0.200 0.040 258.3);
-  --primary: oklch(0.623 0.123 165.5);
-  --primary-foreground: oklch(1.000 0.000 263.3);
-  --secondary: oklch(0.940 0.015 80.0);
-  --secondary-foreground: oklch(0.200 0.040 258.3);
-  --muted: oklch(0.940 0.015 80.0);
-  --muted-foreground: oklch(0.500 0.030 258.3);
-  --accent: oklch(0.743 0.117 89.5);
-  --accent-foreground: oklch(0.200 0.040 258.3);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.880 0.015 80.0);
-  --input: oklch(0.880 0.015 80.0);
-  --ring: oklch(0.623 0.123 165.5);
-  --chart-1: oklch(0.623 0.123 165.5);
-  --chart-2: oklch(0.743 0.117 89.5);
-  --chart-3: oklch(0.500 0.030 258.3);
-  --chart-4: oklch(0.200 0.040 258.3);
-  --chart-5: oklch(0.977 0.004 78.2);
-  --sidebar: oklch(0.940 0.015 80.0);
-  --sidebar-foreground: oklch(0.200 0.040 258.3);
-  --sidebar-primary: oklch(0.623 0.123 165.5);
-  --sidebar-primary-foreground: oklch(1.000 0.000 263.3);
-  --sidebar-accent: oklch(0.940 0.015 80.0);
-  --sidebar-accent-foreground: oklch(0.200 0.040 258.3);
-  --sidebar-border: oklch(0.880 0.015 80.0);
-  --sidebar-ring: oklch(0.623 0.123 165.5);
+  --radius: 0.875rem;
+
+  --background: oklch(0.18 0.03 165);
+  --foreground: oklch(0.96 0.02 85);
+
+  --card: oklch(0.22 0.035 165);
+  --card-foreground: oklch(0.96 0.02 85);
+
+  --popover: oklch(0.22 0.035 165);
+  --popover-foreground: oklch(0.96 0.02 85);
+
+  --primary: oklch(0.78 0.13 88);          /* gold */
+  --primary-foreground: oklch(0.18 0.03 165);
+
+  --secondary: oklch(0.28 0.045 165);
+  --secondary-foreground: oklch(0.96 0.02 85);
+
+  --muted: oklch(0.26 0.04 165);
+  --muted-foreground: oklch(0.72 0.025 90);
+
+  --accent: oklch(0.52 0.11 165);          /* emerald */
+  --accent-foreground: oklch(0.96 0.02 85);
+
+  --destructive: oklch(0.62 0.22 27);
+  --destructive-foreground: oklch(0.98 0 0);
+
+  --border: oklch(0.96 0.02 85 / 10%);
+  --input: oklch(0.96 0.02 85 / 14%);
+  --ring: oklch(0.78 0.13 88);
+
+  --gold: oklch(0.78 0.13 88);
+  --gold-foreground: oklch(0.18 0.03 165);
+  --emerald-deep: oklch(0.30 0.07 165);
+  --cream: oklch(0.96 0.02 85);
+
+  --gradient-emerald: linear-gradient(135deg, oklch(0.30 0.07 165) 0%, oklch(0.18 0.03 165) 70%);
+  --gradient-gold: linear-gradient(135deg, oklch(0.82 0.13 90) 0%, oklch(0.68 0.12 80) 100%);
+  --gradient-aurora: radial-gradient(ellipse at 20% 0%, oklch(0.45 0.12 165 / 0.45), transparent 60%),
+                     radial-gradient(ellipse at 80% 100%, oklch(0.78 0.13 88 / 0.18), transparent 55%);
+  --shadow-luxe: 0 30px 80px -30px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(0.96 0.02 85 / 0.04);
+  --shadow-gold: 0 20px 60px -20px oklch(0.78 0.13 88 / 0.35);
 }
 
 .dark {
-  --background: oklch(0.200 0.040 258.3);
-  --foreground: oklch(0.977 0.004 78.2);
-  --card: oklch(0.250 0.045 258.3);
-  --card-foreground: oklch(0.977 0.004 78.2);
-  --popover: oklch(0.250 0.045 258.3);
-  --popover-foreground: oklch(0.977 0.004 78.2);
-  --primary: oklch(0.623 0.123 165.5);
-  --primary-foreground: oklch(1.000 0.000 263.3);
-  --secondary: oklch(0.300 0.040 258.3);
-  --secondary-foreground: oklch(0.977 0.004 78.2);
-  --muted: oklch(0.300 0.040 258.3);
-  --muted-foreground: oklch(0.600 0.030 258.3);
-  --accent: oklch(0.743 0.117 89.5);
-  --accent-foreground: oklch(0.200 0.040 258.3);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1.000 0.000 263.3 / 10%);
-  --input: oklch(1.000 0.000 263.3 / 15%);
-  --ring: oklch(0.623 0.123 165.5);
-  --chart-1: oklch(0.623 0.123 165.5);
-  --chart-2: oklch(0.743 0.117 89.5);
-  --chart-3: oklch(0.500 0.030 258.3);
-  --chart-4: oklch(0.977 0.004 78.2);
-  --chart-5: oklch(0.600 0.030 258.3);
-  --sidebar: oklch(0.250 0.045 258.3);
-  --sidebar-foreground: oklch(0.977 0.004 78.2);
-  --sidebar-primary: oklch(0.623 0.123 165.5);
-  --sidebar-primary-foreground: oklch(1.000 0.000 263.3);
-  --sidebar-accent: oklch(0.300 0.040 258.3);
-  --sidebar-accent-foreground: oklch(0.977 0.004 78.2);
-  --sidebar-border: oklch(1.000 0.000 263.3 / 10%);
-  --sidebar-ring: oklch(0.623 0.123 165.5);
+  /* same — Emerald Prestige is intrinsically dark */
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
-
-  body {
-    background-color: var(--color-background);
+  html, body {
+    background: var(--color-background);
     color: var(--color-foreground);
-    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, h5, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 }
 
-/* Subtle artisan paper texture */
-.artisan-texture {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+/* Premium grain */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  mix-blend-mode: overlay;
 }
+
+.artisan-texture {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+.aurora {
+  background: var(--gradient-aurora);
+}
+
+.text-gradient-gold {
+  background: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hairline {
+  background-image: linear-gradient(to right, transparent, oklch(0.78 0.13 88 / 0.5), transparent);
+  height: 1px;
+}
+
+.bento-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  border: 1px solid oklch(0.96 0.02 85 / 0.08);
+  background: linear-gradient(180deg, oklch(0.24 0.04 165) 0%, oklch(0.20 0.035 165) 100%);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, box-shadow 0.4s;
+}
+.bento-card:hover {
+  border-color: oklch(0.78 0.13 88 / 0.35);
+  box-shadow: var(--shadow-gold);
+  transform: translateY(-2px);
+}
+.bento-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 0%), oklch(0.78 0.13 88 / 0.08), transparent 40%);
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, oklch(0.78 0.13 88 / 0.15) 50%, transparent 70%);
+  animation: shimmer 3.5s infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track { animation: marquee 40s linear infinite; }

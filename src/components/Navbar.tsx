@@ -17,10 +17,10 @@ export function Navbar() {
   const { user, isAdmin, signOut } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-border/30 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="text-2xl font-bold tracking-tight text-primary">gutnber</span>
+        <Link to="/" className="flex items-center gap-2 group">
+          <span className="font-display text-2xl tracking-tight text-foreground">gutnber<span className="text-primary">.</span></span>
         </Link>
 
         {/* Desktop nav */}
@@ -55,7 +55,7 @@ export function Navbar() {
               <Link to="/login">Iniciar sesión</Link>
             </Button>
           )}
-          <Button asChild size="sm" className="ml-2">
+          <Button asChild size="sm" className="ml-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
             <Link to="/precios">Comenzar</Link>
           </Button>
         </nav>
