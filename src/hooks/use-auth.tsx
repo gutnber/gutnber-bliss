@@ -11,6 +11,7 @@ interface AuthContextValue {
   session: Session | null;
   roles: Role[];
   loading: boolean;
+  rolesLoading: boolean;
   isAdmin: boolean;
   signOut: () => Promise<void>;
 }
@@ -20,6 +21,7 @@ const unauthenticatedAuthValue: AuthContextValue = {
   session: null,
   roles: [],
   loading: false,
+  rolesLoading: false,
   isAdmin: false,
   signOut: async () => {},
 };
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -37,10 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
       if (newSession?.user) {
+        setRolesLoading(true);
         // Defer Supabase call to avoid deadlock
         setTimeout(() => loadRoles(newSession.user.id), 0);
       } else {
         setRoles([]);
+        setRolesLoading(false);
       }
       router.invalidate();
       queryClient.invalidateQueries();
@@ -49,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       if (data.session?.user) {
+        setRolesLoading(true);
         loadRoles(data.session.user.id);
       }
       setLoading(false);
@@ -63,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select("role")
       .eq("user_id", userId);
     setRoles((data ?? []).map((r) => r.role as Role));
+    setRolesLoading(false);
   };
 
   const signOut = async () => {
@@ -75,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     roles,
     loading,
+    rolesLoading,
     isAdmin: roles.includes("admin"),
     signOut,
   };
