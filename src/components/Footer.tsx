@@ -1,66 +1,69 @@
 import { Link } from "@tanstack/react-router";
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="relative border-t border-border/30 bg-emerald-deep/30 text-foreground">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-4">
-          {/* Brand */}
+    <footer className="border-t border-foreground/20 bg-background text-foreground">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+          <span>007 — <span className="brace">COLOFON</span></span>
+          <span>31.8667° N, 116.5964° W</span>
+        </div>
+
+        <div className="mt-8 grid gap-10 md:grid-cols-4">
           <div className="md:col-span-1">
-            <span className="font-display text-3xl tracking-tight text-foreground">gutnber<span className="text-primary">.</span></span>
-            <p className="mt-3 text-sm text-muted-foreground">
+            <span className="text-sm font-bold uppercase tracking-[0.2em]">
+              <span className="opacity-55">{"{"}</span>gutnber<span className="opacity-55">{"}"}</span>
+            </span>
+            <p className="mt-3 text-sm text-foreground/70">
               Estudio digital familiar. Artesanal pero escalable. Personal pero técnicamente elite.
             </p>
           </div>
 
-          {/* Services */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground/90">Servicios</h4>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/servicios" className="hover:text-primary transition-colors">Identidad Corporativa</Link></li>
-              <li><Link to="/servicios" className="hover:text-primary transition-colors">Redes Sociales</Link></li>
-              <li><Link to="/servicios" className="hover:text-primary transition-colors">CRM & Automatización</Link></li>
-              <li><Link to="/servicios" className="hover:text-primary transition-colors">AI Voice & Agents</Link></li>
-              <li><Link to="/servicios" className="hover:text-primary transition-colors">Webmaster</Link></li>
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-foreground/80"><span className="brace">SERVICIOS</span></h4>
+            <ul className="mt-4 space-y-2 text-sm">
+              {["Identidad Corporativa", "Redes Sociales", "CRM & Automatización", "AI Voice & Agents", "Webmaster"].map((s) => (
+                <li key={s}>
+                  <Link to="/servicios" className="hover:marker-bg hover:px-1 transition-all inline-flex items-center gap-1">
+                    {s} <ArrowUpRight className="h-3 w-3 opacity-50" />
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Company */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground/90">Empresa</h4>
-            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/nosotros" className="hover:text-primary transition-colors">Nosotros</Link></li>
-              <li><Link to="/precios" className="hover:text-primary transition-colors">Planes</Link></li>
-              <li><Link to="/contacto" className="hover:text-primary transition-colors">Contacto</Link></li>
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-foreground/80"><span className="brace">EMPRESA</span></h4>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li><Link to="/nosotros" className="hover:underline underline-offset-4">Nosotros</Link></li>
+              <li><Link to="/precios" className="hover:underline underline-offset-4">Planes</Link></li>
+              <li><Link to="/contacto" className="hover:underline underline-offset-4">Contacto</Link></li>
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground/90">Contacto</h4>
-            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] text-foreground/80"><span className="brace">CONTACTO</span></h4>
+            <ul className="mt-4 space-y-2 text-sm">
               <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-primary" />
-                <a href="tel:+526461602827" className="hover:text-primary transition-colors">646 160 2827</a>
+                <Phone className="h-3.5 w-3.5" />
+                <a href="tel:+526461602827" className="hover:underline underline-offset-4">646 160 2827</a>
               </li>
               <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-primary" />
-                <a href="mailto:ayuda@gutnber.com" className="hover:text-primary transition-colors">ayuda@gutnber.com</a>
+                <Mail className="h-3.5 w-3.5" />
+                <a href="mailto:ayuda@gutnber.com" className="hover:underline underline-offset-4">ayuda@gutnber.com</a>
               </li>
               <li className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-primary" />
-                <span>Ensenada, Baja California, México</span>
+                <MapPin className="h-3.5 w-3.5" />
+                <span>Ensenada, BC, México</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-border/30 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground/70">
-            © {new Date().getFullYear()} Gutnber. Todos los derechos reservados.
-          </p>
-          <p className="text-xs text-muted-foreground/70">Hecho en Ensenada, BC 🇲🇽</p>
+        <div className="mt-10 flex flex-col gap-2 border-t border-foreground/15 pt-6 text-[10px] uppercase tracking-[0.3em] text-foreground/60 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} GUTNBER · ALL RIGHTS RESERVED</p>
+          <p><span className="brace">HECHO EN ENSENADA, BC · MX</span></p>
         </div>
       </div>
     </footer>
