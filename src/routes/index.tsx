@@ -362,6 +362,7 @@ function Index() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 005 — VOICES */}
       <section className="border-y border-foreground/20">
@@ -396,8 +397,10 @@ function Index() {
       </section>
 
       {/* 006 — CTA */}
+      {visible("contact") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="006" label="CONTACTO" />
+        <SectionMark n="006" label={(contact?.subtitle ?? "CONTACTO").toUpperCase()} />
+
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <h2 className="bignum text-[clamp(2.5rem,7vw,6rem)]">
