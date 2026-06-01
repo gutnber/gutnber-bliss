@@ -70,8 +70,17 @@ function Index() {
   const about = sections.get("about");
   const contact = sections.get("contact");
 
+  const { data: serviceBlocks } = useQuery({
+    queryKey: ["public", "blocks", "service"],
+    queryFn: () => listVisibleBlocks("service"),
+  });
+  const servicesList = serviceBlocks ?? [];
+  const servicesCount = servicesList.length;
+  const servicesCountWord = numWord(servicesCount);
+
   return (
     <div className="relative bg-background text-foreground">
+
       {/* INTRO / HERO */}
       {visible("hero") && (
       <section className="relative min-h-[92vh] vignette">
