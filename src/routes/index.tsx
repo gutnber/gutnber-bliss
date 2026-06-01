@@ -70,7 +70,9 @@ function Index() {
   return (
     <div className="relative bg-background text-foreground">
       {/* INTRO / HERO */}
+      {visible("hero") && (
       <section className="relative min-h-[92vh] vignette">
+
         {/* Corner labels */}
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute left-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:left-8 sm:top-8">
