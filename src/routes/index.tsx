@@ -5,6 +5,8 @@ import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
 import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, type SiteSection } from "@/lib/catalog-api";
+import { ShaderBackdrop } from "@/components/ShaderBackdrop";
+import { ClientOnly } from "@/components/ClientOnly";
 
 const NUM_WORDS_ES = ["CERO","UNA","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE"];
 const numWord = (n: number) => NUM_WORDS_ES[n] ?? String(n);
@@ -90,7 +92,11 @@ function Index() {
 
       {/* INTRO / HERO */}
       {visible("hero") && (
-      <section className="relative min-h-[92vh] vignette">
+      <section className="relative min-h-[92vh] overflow-hidden vignette">
+        <ClientOnly>
+          <ShaderBackdrop className="pointer-events-none absolute inset-0 z-0 opacity-70" />
+        </ClientOnly>
+
 
         {/* Corner labels */}
         <div className="pointer-events-none absolute inset-0">
@@ -108,7 +114,7 @@ function Index() {
           </div>
         </div>
 
-        <div className="mx-auto flex min-h-[92vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
+        <div className="relative z-10 mx-auto flex min-h-[92vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -125,13 +131,9 @@ function Index() {
             className="bignum mt-10 text-[clamp(3.5rem,12vw,11rem)]"
           >
             <Brace>
-              <span className="letter-rise inline-block">
+              <span className="letter-rise inline-block align-baseline">
                 {"gutnber".split("").map((ch, i) => (
-                  <span
-                    key={i}
-                    className="shine-text"
-                    style={{ animationDelay: `${0.25 + i * 0.08}s, ${i * 0.15}s` }}
-                  >
+                  <span key={i} style={{ animationDelay: `${0.2 + i * 0.07}s` }}>
                     {ch}
                   </span>
                 ))}
