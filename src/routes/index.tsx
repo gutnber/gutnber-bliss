@@ -140,9 +140,12 @@ function Index() {
           </div>
         </div>
       </section>
+      )}
 
       {/* MARQUEE — tech tags */}
+      {visible("trust_bar") && (
       <section className="overflow-hidden border-y border-foreground/20 bg-background py-3">
+
         <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap text-sm uppercase tracking-[0.2em]">
           {Array.from({ length: 2 }).map((_, k) => (
             <div key={k} className="flex items-center gap-8">
