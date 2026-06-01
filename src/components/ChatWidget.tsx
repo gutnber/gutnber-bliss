@@ -76,7 +76,7 @@ export function ChatWidget() {
     <>
       {open && (
         <div className="fixed bottom-24 right-6 z-50 flex h-[32rem] w-[22rem] max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-          <div className="flex items-center justify-between border-b border-border bg-foreground px-4 py-3 text-background">
+          <div className="flex items-center justify-between border-b border-border bg-[#25D366] px-4 py-3 text-white">
             <div>
               <p className="text-xs uppercase tracking-wider opacity-70">
                 Gutnber
