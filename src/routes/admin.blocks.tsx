@@ -18,7 +18,7 @@ export const Route = createFileRoute("/admin/blocks")({
 });
 
 const TYPE_LABEL: Record<BlockType, string> = {
-  trust_item: "Trust", stat: "Stat", cta: "CTA", badge: "Badge",
+  trust_item: "Trust", stat: "Stat", cta: "CTA", badge: "Badge", service: "Servicio",
 };
 
 function BlocksPage() {
