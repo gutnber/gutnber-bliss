@@ -125,9 +125,13 @@ function Index() {
             className="bignum mt-10 text-[clamp(3.5rem,12vw,11rem)]"
           >
             <Brace>
-              <span className="letter-rise shine-text inline-block">
+              <span className="letter-rise inline-block">
                 {"gutnber".split("").map((ch, i) => (
-                  <span key={i} style={{ animationDelay: `${0.25 + i * 0.08}s` }}>
+                  <span
+                    key={i}
+                    className="shine-text"
+                    style={{ animationDelay: `${0.25 + i * 0.08}s, ${i * 0.15}s` }}
+                  >
                     {ch}
                   </span>
                 ))}
