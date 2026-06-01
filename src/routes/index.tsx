@@ -2,7 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
+import { listVisibleSections, type SiteSection } from "@/lib/catalog-api";
+
+function useSectionMap() {
+  const { data } = useQuery({ queryKey: ["public", "sections"], queryFn: listVisibleSections });
+  const map = new Map<string, SiteSection>();
+  (data ?? []).forEach((s) => map.set(s.section_key, s));
+  return map;
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,10 +59,20 @@ function Counter() {
 }
 
 function Index() {
+  const sections = useSectionMap();
+  const visible = (key: string) => sections.has(key);
+  const hero = sections.get("hero");
+  const services = sections.get("services");
+  const pricing = sections.get("pricing");
+  const about = sections.get("about");
+  const contact = sections.get("contact");
+
   return (
     <div className="relative bg-background text-foreground">
       {/* INTRO / HERO */}
+      {visible("hero") && (
       <section className="relative min-h-[92vh] vignette">
+
         {/* Corner labels */}
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute left-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:left-8 sm:top-8">
@@ -99,10 +118,10 @@ function Index() {
             className="mt-10 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base"
           >
             <Brace>
-              Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en
-              familia con la disciplina de 30 años en tecnología.
+              {hero?.subtitle ?? "Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en familia con la disciplina de 30 años en tecnología."}
             </Brace>
           </motion.p>
+
 
           <div className="mt-12 flex flex-col items-center gap-3">
             <Link
@@ -121,9 +140,12 @@ function Index() {
           </div>
         </div>
       </section>
+      )}
 
       {/* MARQUEE — tech tags */}
+      {visible("trust_bar") && (
       <section className="overflow-hidden border-y border-foreground/20 bg-background py-3">
+
         <div className="marquee-track flex w-max items-center gap-8 whitespace-nowrap text-sm uppercase tracking-[0.2em]">
           {Array.from({ length: 2 }).map((_, k) => (
             <div key={k} className="flex items-center gap-8">
@@ -139,10 +161,13 @@ function Index() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 002 — SERVICES */}
+      {visible("services") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="002" label="CAPACIDADES" />
+        <SectionMark n="002" label={(services?.subtitle ?? "CAPACIDADES").toUpperCase()} />
+
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 className="bignum text-[clamp(2.5rem,5vw,4.5rem)]">
@@ -192,9 +217,12 @@ function Index() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 003 — FOUNDER halftone block */}
+      {visible("about") && (
       <section className="border-y border-foreground/20 bg-foreground text-background">
+
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-12">
           <div className="lg:col-span-5 relative">
             <div className="relative aspect-square overflow-hidden border border-background/20">
@@ -250,10 +278,13 @@ function Index() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 004 — PRICING */}
+      {visible("pricing") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="004" label="PLANES · MXN / MES" />
+        <SectionMark n="004" label={(pricing?.subtitle ?? "PLANES · MXN / MES").toUpperCase()} />
+
         <h2 className="bignum mt-8 text-[clamp(2.25rem,5vw,4.5rem)]">
           <Brace>SUSCRIPCION</Brace>
           <span className="italic font-light"> mensual,</span>
@@ -331,6 +362,7 @@ function Index() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 005 — VOICES */}
       <section className="border-y border-foreground/20">
@@ -365,8 +397,10 @@ function Index() {
       </section>
 
       {/* 006 — CTA */}
+      {visible("contact") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="006" label="CONTACTO" />
+        <SectionMark n="006" label={(contact?.subtitle ?? "CONTACTO").toUpperCase()} />
+
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <h2 className="bignum text-[clamp(2.5rem,7vw,6rem)]">
@@ -403,6 +437,8 @@ function Index() {
           <span className="flicker">— FIN —</span>
         </div>
       </section>
+      )}
     </div>
+
   );
 }
