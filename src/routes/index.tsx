@@ -118,10 +118,10 @@ function Index() {
             className="mt-10 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base"
           >
             <Brace>
-              Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en
-              familia con la disciplina de 30 años en tecnología.
+              {hero?.subtitle ?? "Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en familia con la disciplina de 30 años en tecnología."}
             </Brace>
           </motion.p>
+
 
           <div className="mt-12 flex flex-col items-center gap-3">
             <Link
