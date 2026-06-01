@@ -465,7 +465,7 @@ function Index() {
       {/* 006 — CTA */}
       {visible("contact") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="006" label={(contact?.subtitle ?? "CONTACTO").toUpperCase()} />
+        <SectionMark n="007" label={(contact?.subtitle ?? "CONTACTO").toUpperCase()} />
 
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
