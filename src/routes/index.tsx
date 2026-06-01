@@ -161,10 +161,13 @@ function Index() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 002 — SERVICES */}
+      {visible("services") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="002" label="CAPACIDADES" />
+        <SectionMark n="002" label={(services?.subtitle ?? "CAPACIDADES").toUpperCase()} />
+
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 className="bignum text-[clamp(2.5rem,5vw,4.5rem)]">
