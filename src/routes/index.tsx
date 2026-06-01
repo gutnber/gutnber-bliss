@@ -2,7 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
+import { listVisibleSections, type SiteSection } from "@/lib/catalog-api";
+
+function useSectionMap() {
+  const { data } = useQuery({ queryKey: ["public", "sections"], queryFn: listVisibleSections });
+  const map = new Map<string, SiteSection>();
+  (data ?? []).forEach((s) => map.set(s.section_key, s));
+  return map;
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
