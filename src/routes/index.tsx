@@ -217,9 +217,12 @@ function Index() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 003 — FOUNDER halftone block */}
+      {visible("about") && (
       <section className="border-y border-foreground/20 bg-foreground text-background">
+
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-12">
           <div className="lg:col-span-5 relative">
             <div className="relative aspect-square overflow-hidden border border-background/20">
