@@ -1,0 +1,1 @@
+INSERT INTO public.homepage_blocks (block_type, title, value, icon, sort_order, is_visible) VALUES ('service','CURSOS & FORMACIÓN','Masterclasses y formación práctica en nuestras herramientas.','graduation-cap',16,true);
