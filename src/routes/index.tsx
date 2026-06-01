@@ -92,7 +92,11 @@ function Index() {
 
       {/* INTRO / HERO */}
       {visible("hero") && (
-      <section className="relative min-h-[92vh] vignette">
+      <section className="relative min-h-[92vh] overflow-hidden vignette">
+        <ClientOnly>
+          <ShaderBackdrop className="pointer-events-none absolute inset-0 z-0 opacity-70" />
+        </ClientOnly>
+
 
         {/* Corner labels */}
         <div className="pointer-events-none absolute inset-0">
