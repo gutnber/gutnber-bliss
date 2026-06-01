@@ -119,12 +119,20 @@ function Index() {
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
             className="bignum mt-10 text-[clamp(3.5rem,12vw,11rem)]"
           >
-            <Brace>gutnber</Brace>
+            <Brace>
+              <span className="letter-rise shine-text inline-block">
+                {"gutnber".split("").map((ch, i) => (
+                  <span key={i} style={{ animationDelay: `${0.25 + i * 0.08}s` }}>
+                    {ch}
+                  </span>
+                ))}
+              </span>
+            </Brace>
           </motion.h1>
 
           {/* halftone strip */}
