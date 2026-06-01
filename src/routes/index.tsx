@@ -183,9 +183,11 @@ function Index() {
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 className="bignum text-[clamp(2.5rem,5vw,4.5rem)]">
-              <Brace>SEIS</Brace>
+              <Brace>{servicesCountWord}</Brace>
               <br />
-              <span className="italic font-light">disciplinas,</span>
+              <span className="italic font-light">
+                {servicesCount === 1 ? "disciplina," : "disciplinas,"}
+              </span>
               <br />
               <Brace>UN</Brace>
               <br />
@@ -201,26 +203,19 @@ function Index() {
 
           <div className="lg:col-span-7">
             <ol className="divide-y divide-foreground/15 border-y border-foreground/20">
-              {[
-                ["01", "IDENTIDAD CORPORATIVA", "Logo · paleta · tipografía · print · digital."],
-                ["02", "REDES SOCIALES", "Facebook · Instagram · Meta Business · Google Ads."],
-                ["03", "WEBMASTER & SITIOS", "Mantenimiento · websites · correos corporativos."],
-                ["04", "VIDEO + AI MEDIA", "Edición, motion y assets generados con IA."],
-                ["05", "CRM & AUTOMATIZACIÓN", "GoHighLevel · n8n · Airtable. SMS, email, llamadas."],
-                ["06", "AI VOICE & AUTO DIALER", "Asistente que recibe y emite llamadas 24/7."],
-              ].map(([n, t, d]) => (
+              {servicesList.map((s, i) => (
                 <li
-                  key={n}
+                  key={s.id}
                   className="group grid grid-cols-12 gap-4 py-5 transition-colors hover:bg-foreground/[0.03]"
                 >
                   <span className="col-span-2 text-xs tracking-[0.2em] text-foreground/60 sm:col-span-1">
-                    {n}
+                    {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="col-span-10 text-base font-semibold uppercase tracking-wider sm:col-span-4">
-                    <Brace>{t}</Brace>
+                    <Brace>{s.title ?? ""}</Brace>
                   </span>
                   <span className="col-span-12 text-sm text-foreground/70 sm:col-span-6">
-                    {d}
+                    {s.value ?? ""}
                   </span>
                   <ArrowUpRight className="hidden h-4 w-4 self-center text-foreground/40 transition group-hover:text-accent group-hover:translate-x-1 sm:col-span-1 sm:block" />
                 </li>
