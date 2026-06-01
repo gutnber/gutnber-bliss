@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/chat")({
               Accept: "text/event-stream",
             },
             body: JSON.stringify({
-              model: "nvidia/llama-3.3-nemotron-super-49b-v1",
+              model: "nvidia/nemotron-nano-9b-v2",
               messages: [
                 { role: "system", content: SYSTEM_PROMPT },
                 ...messages.map((m) => ({ role: m.role, content: m.content })),
