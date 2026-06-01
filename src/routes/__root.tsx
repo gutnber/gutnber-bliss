@@ -132,7 +132,6 @@ function RootComponent() {
             <Outlet />
           </main>
           <Footer />
-          <WhatsAppButton />
           <ChatWidget />
         </div>
       </AuthProvider>
