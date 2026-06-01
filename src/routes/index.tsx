@@ -59,6 +59,14 @@ function Counter() {
 }
 
 function Index() {
+  const sections = useSectionMap();
+  const visible = (key: string) => sections.has(key);
+  const hero = sections.get("hero");
+  const services = sections.get("services");
+  const pricing = sections.get("pricing");
+  const about = sections.get("about");
+  const contact = sections.get("contact");
+
   return (
     <div className="relative bg-background text-foreground">
       {/* INTRO / HERO */}
