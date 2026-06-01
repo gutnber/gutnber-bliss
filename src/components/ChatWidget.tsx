@@ -76,7 +76,7 @@ export function ChatWidget() {
     <>
       {open && (
         <div className="fixed bottom-24 right-6 z-50 flex h-[32rem] w-[22rem] max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-          <div className="flex items-center justify-between border-b border-border bg-foreground px-4 py-3 text-background">
+          <div className="flex items-center justify-between border-b border-border bg-[#25D366] px-4 py-3 text-white">
             <div>
               <p className="text-xs uppercase tracking-wider opacity-70">
                 Gutnber
@@ -104,7 +104,7 @@ export function ChatWidget() {
                 }
               >
                 {m.role === "user" ? (
-                  <div className="max-w-[85%] rounded-2xl bg-foreground px-3 py-2 text-sm text-background">
+                  <div className="max-w-[85%] rounded-2xl bg-[#25D366] px-3 py-2 text-sm text-white">
                     {m.content}
                   </div>
                 ) : (
@@ -140,13 +140,13 @@ export function ChatWidget() {
               }}
               rows={1}
               placeholder="Escribe tu mensaje…"
-              className="max-h-32 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground"
+              className="max-h-32 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-[#25D366]"
               disabled={loading}
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#25D366] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
               aria-label="Enviar"
             >
               <Send className="h-4 w-4" />
@@ -157,7 +157,7 @@ export function ChatWidget() {
 
       <button
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-6 right-24 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform hover:scale-110 hover:shadow-xl"
+        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-110 hover:shadow-xl"
         aria-label="Abrir chat"
       >
         {open ? (
