@@ -8,13 +8,20 @@ const SYSTEM_PROMPT =
   "precios, cursos y contacto. Responde en español, breve, cálido y profesional. " +
   "Si piden hablar con un humano, sugiere WhatsApp al +52 646 160 2827 o el formulario de /contacto.";
 
+const FALLBACK_REPLY =
+  "Ahora mismo no pude conectar con el agente virtual. Escríbenos por WhatsApp al +52 646 160 2827 y te atendemos directo.";
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const apiKey = process.env.NVIDIA_API_KEY;
         if (!apiKey) {
-          return new Response("Missing NVIDIA_API_KEY", { status: 500 });
+          console.error("NVIDIA_API_KEY is not configured");
+          return new Response(FALLBACK_REPLY, {
+            status: 200,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          });
         }
 
         let body: { messages?: ChatMessage[] };
@@ -29,33 +36,44 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("messages required", { status: 400 });
         }
 
-        const upstream = await fetch(
-          "https://integrate.api.nvidia.com/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${apiKey}`,
-              Accept: "text/event-stream",
+        let upstream: Response;
+        try {
+          upstream = await fetch(
+            "https://integrate.api.nvidia.com/v1/chat/completions",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${apiKey}`,
+                Accept: "text/event-stream",
+              },
+              body: JSON.stringify({
+                model: "nvidia/nvidia-nemotron-nano-9b-v2",
+                messages: [
+                  { role: "system", content: SYSTEM_PROMPT },
+                  ...messages.map((m) => ({ role: m.role, content: m.content })),
+                ],
+                temperature: 0.6,
+                top_p: 0.95,
+                max_tokens: 1024,
+                stream: true,
+              }),
             },
-            body: JSON.stringify({
-              model: "nvidia/nemotron-nano-9b-v2",
-              messages: [
-                { role: "system", content: SYSTEM_PROMPT },
-                ...messages.map((m) => ({ role: m.role, content: m.content })),
-              ],
-              temperature: 0.6,
-              top_p: 0.95,
-              max_tokens: 1024,
-              stream: true,
-            }),
-          },
-        );
+          );
+        } catch (error) {
+          console.error("NVIDIA chat request failed", error);
+          return new Response(FALLBACK_REPLY, {
+            status: 200,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          });
+        }
 
         if (!upstream.ok || !upstream.body) {
           const text = await upstream.text().catch(() => "");
-          return new Response(`Upstream error: ${upstream.status} ${text}`, {
-            status: 502,
+          console.error("NVIDIA chat upstream error", upstream.status, text);
+          return new Response(FALLBACK_REPLY, {
+            status: 200,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
           });
         }
 
@@ -66,6 +84,7 @@ export const Route = createFileRoute("/api/chat")({
           async start(controller) {
             const reader = upstream.body!.getReader();
             let buffer = "";
+            let wroteText = false;
             try {
               while (true) {
                 const { done, value } = await reader.read();
@@ -82,15 +101,18 @@ export const Route = createFileRoute("/api/chat")({
                     const json = JSON.parse(data);
                     const delta: string =
                       json?.choices?.[0]?.delta?.content ?? "";
-                    if (delta) controller.enqueue(encoder.encode(delta));
+                    if (delta) {
+                      wroteText = true;
+                      controller.enqueue(encoder.encode(delta));
+                    }
                   } catch {
                     // ignore malformed chunk
                   }
                 }
               }
             } catch (err) {
-              controller.error(err);
-              return;
+              console.error("NVIDIA chat stream failed", err);
+              if (!wroteText) controller.enqueue(encoder.encode(FALLBACK_REPLY));
             }
             controller.close();
           },
