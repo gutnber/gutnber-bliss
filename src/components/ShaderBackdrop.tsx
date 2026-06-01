@@ -112,6 +112,7 @@ export function ShaderBackdrop({
     scene.add(mesh);
 
     function resize() {
+      if (!mount) return;
       const w = mount.clientWidth;
       const h = mount.clientHeight;
       renderer.setSize(w, h, false);
