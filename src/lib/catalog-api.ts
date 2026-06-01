@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type ProductType = "plan" | "course" | "addon" | "custom";
 export type BillingPeriod = "monthly" | "annual" | "one_time" | "free" | "quote";
-export type BlockType = "trust_item" | "stat" | "cta" | "badge";
+export type BlockType = "trust_item" | "stat" | "cta" | "badge" | "service";
 
 export interface Product {
   id: string;

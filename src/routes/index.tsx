@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
-import { listVisibleSections, type SiteSection } from "@/lib/catalog-api";
+import { listVisibleSections, listVisibleBlocks, type SiteSection } from "@/lib/catalog-api";
+
+const NUM_WORDS_ES = ["CERO","UNA","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE"];
+const numWord = (n: number) => NUM_WORDS_ES[n] ?? String(n);
 
 function useSectionMap() {
   const { data } = useQuery({ queryKey: ["public", "sections"], queryFn: listVisibleSections });
@@ -67,8 +70,17 @@ function Index() {
   const about = sections.get("about");
   const contact = sections.get("contact");
 
+  const { data: serviceBlocks } = useQuery({
+    queryKey: ["public", "blocks", "service"],
+    queryFn: () => listVisibleBlocks("service"),
+  });
+  const servicesList = serviceBlocks ?? [];
+  const servicesCount = servicesList.length;
+  const servicesCountWord = numWord(servicesCount);
+
   return (
     <div className="relative bg-background text-foreground">
+
       {/* INTRO / HERO */}
       {visible("hero") && (
       <section className="relative min-h-[92vh] vignette">
@@ -171,9 +183,11 @@ function Index() {
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 className="bignum text-[clamp(2.5rem,5vw,4.5rem)]">
-              <Brace>SEIS</Brace>
+              <Brace>{servicesCountWord}</Brace>
               <br />
-              <span className="italic font-light">disciplinas,</span>
+              <span className="italic font-light">
+                {servicesCount === 1 ? "disciplina," : "disciplinas,"}
+              </span>
               <br />
               <Brace>UN</Brace>
               <br />
@@ -189,26 +203,19 @@ function Index() {
 
           <div className="lg:col-span-7">
             <ol className="divide-y divide-foreground/15 border-y border-foreground/20">
-              {[
-                ["01", "IDENTIDAD CORPORATIVA", "Logo · paleta · tipografía · print · digital."],
-                ["02", "REDES SOCIALES", "Facebook · Instagram · Meta Business · Google Ads."],
-                ["03", "WEBMASTER & SITIOS", "Mantenimiento · websites · correos corporativos."],
-                ["04", "VIDEO + AI MEDIA", "Edición, motion y assets generados con IA."],
-                ["05", "CRM & AUTOMATIZACIÓN", "GoHighLevel · n8n · Airtable. SMS, email, llamadas."],
-                ["06", "AI VOICE & AUTO DIALER", "Asistente que recibe y emite llamadas 24/7."],
-              ].map(([n, t, d]) => (
+              {servicesList.map((s, i) => (
                 <li
-                  key={n}
+                  key={s.id}
                   className="group grid grid-cols-12 gap-4 py-5 transition-colors hover:bg-foreground/[0.03]"
                 >
                   <span className="col-span-2 text-xs tracking-[0.2em] text-foreground/60 sm:col-span-1">
-                    {n}
+                    {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="col-span-10 text-base font-semibold uppercase tracking-wider sm:col-span-4">
-                    <Brace>{t}</Brace>
+                    <Brace>{s.title ?? ""}</Brace>
                   </span>
                   <span className="col-span-12 text-sm text-foreground/70 sm:col-span-6">
-                    {d}
+                    {s.value ?? ""}
                   </span>
                   <ArrowUpRight className="hidden h-4 w-4 self-center text-foreground/40 transition group-hover:text-accent group-hover:translate-x-1 sm:col-span-1 sm:block" />
                 </li>
