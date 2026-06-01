@@ -67,6 +67,7 @@ function Index() {
   const hero = sections.get("hero");
   const services = sections.get("services");
   const pricing = sections.get("pricing");
+  const courses = sections.get("courses");
   const about = sections.get("about");
   const contact = sections.get("contact");
 
@@ -77,6 +78,12 @@ function Index() {
   const servicesList = serviceBlocks ?? [];
   const servicesCount = servicesList.length;
   const servicesCountWord = numWord(servicesCount);
+
+  const { data: courseList } = useQuery({
+    queryKey: ["public", "products", "course"],
+    queryFn: () => listVisibleProductsByTypes(["course"]),
+  });
+  const courses_ = courseList ?? [];
 
   return (
     <div className="relative bg-background text-foreground">
