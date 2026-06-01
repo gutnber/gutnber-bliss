@@ -15,6 +15,7 @@ import { Navbar } from "@/components/Navbar";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Footer } from "@/components/Footer";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { ChatWidget } from "@/components/ChatWidget";
 
 function NotFoundComponent() {
   return (
@@ -133,6 +134,7 @@ function RootComponent() {
           </main>
           <Footer />
           <WhatsAppButton />
+          <ChatWidget />
         </div>
       </AuthProvider>
     </QueryClientProvider>
