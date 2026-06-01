@@ -51,6 +51,7 @@ function BlocksPage() {
         <Select onValueChange={async (v) => { try { await createBlock(v as BlockType); refresh(); } catch (e) { toast.error((e as Error).message); } }}>
           <SelectTrigger className="w-[160px]"><Plus className="mr-1 h-4 w-4" /><SelectValue placeholder="+ Nuevo bloque" /></SelectTrigger>
           <SelectContent>
+            <SelectItem value="service">Servicio (disciplina)</SelectItem>
             <SelectItem value="trust_item">Trust item</SelectItem>
             <SelectItem value="stat">Stat</SelectItem>
             <SelectItem value="cta">CTA</SelectItem>
