@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
-import { listVisibleSections, listVisibleBlocks, type SiteSection } from "@/lib/catalog-api";
+import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, type SiteSection } from "@/lib/catalog-api";
 
 const NUM_WORDS_ES = ["CERO","UNA","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE"];
 const numWord = (n: number) => NUM_WORDS_ES[n] ?? String(n);
@@ -67,6 +67,7 @@ function Index() {
   const hero = sections.get("hero");
   const services = sections.get("services");
   const pricing = sections.get("pricing");
+  const courses = sections.get("courses");
   const about = sections.get("about");
   const contact = sections.get("contact");
 
@@ -77,6 +78,12 @@ function Index() {
   const servicesList = serviceBlocks ?? [];
   const servicesCount = servicesList.length;
   const servicesCountWord = numWord(servicesCount);
+
+  const { data: courseList } = useQuery({
+    queryKey: ["public", "products", "course"],
+    queryFn: () => listVisibleProductsByTypes(["course"]),
+  });
+  const courses_ = courseList ?? [];
 
   return (
     <div className="relative bg-background text-foreground">
@@ -371,10 +378,62 @@ function Index() {
       </section>
       )}
 
-      {/* 005 — VOICES */}
+      {/* CURSOS */}
+      {visible("courses") && (
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+        <SectionMark n="005" label={(courses?.subtitle ?? "CURSOS").toUpperCase()} />
+        <div className="mt-10 grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <h2 className="bignum text-[clamp(2.5rem,5vw,4.5rem)]">
+              <Brace>APRENDE</Brace>
+              <br />
+              <span className="italic font-light">con </span>
+              <Brace>NOSOTROS</Brace>.
+            </h2>
+            <p className="mt-6 max-w-sm text-sm text-foreground/70">
+              <Brace>
+                {courses?.body ?? "Cursos y masterclasses para que domines las herramientas que usamos a diario."}
+              </Brace>
+            </p>
+            <Link
+              to="/cursos"
+              className="mt-8 inline-flex items-center gap-2 border border-foreground/40 px-4 py-2 text-xs uppercase tracking-[0.25em] hover:bg-foreground hover:text-background transition"
+            >
+              VER TODOS <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="lg:col-span-7">
+            {courses_.length === 0 ? (
+              <div className="border border-dashed border-foreground/20 p-10 text-sm text-foreground/60">
+                <Brace>Próximamente — nuevos cursos en preparación.</Brace>
+              </div>
+            ) : (
+              <ol className="divide-y divide-foreground/15 border-y border-foreground/20">
+                {courses_.map((c, i) => (
+                  <li key={c.id} className="group grid grid-cols-12 gap-4 py-5 transition-colors hover:bg-foreground/[0.03]">
+                    <span className="col-span-2 text-xs tracking-[0.2em] text-foreground/60 sm:col-span-1">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="col-span-10 text-base font-semibold uppercase tracking-wider sm:col-span-5">
+                      <Brace>{c.title}</Brace>
+                    </span>
+                    <span className="col-span-12 text-sm text-foreground/70 sm:col-span-5">
+                      {c.subtitle ?? ""}
+                    </span>
+                    <ArrowUpRight className="hidden h-4 w-4 self-center text-foreground/40 transition group-hover:text-accent group-hover:translate-x-1 sm:col-span-1 sm:block" />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      </section>
+      )}
+
+      {/* 006 — VOICES */}
       <section className="border-y border-foreground/20">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-          <SectionMark n="005" label="VOCES · CLIENTES" />
+          <SectionMark n="006" label="VOCES · CLIENTES" />
           <div className="mt-12 grid gap-0 border border-foreground/20 md:grid-cols-3">
             {[
               { q: "Gutnber transformó nuestra imagen. El diseño es impecable y la atención de Henry, incomparable.", a: "María G.", r: "Cafetería local" },
@@ -406,7 +465,7 @@ function Index() {
       {/* 006 — CTA */}
       {visible("contact") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="006" label={(contact?.subtitle ?? "CONTACTO").toUpperCase()} />
+        <SectionMark n="007" label={(contact?.subtitle ?? "CONTACTO").toUpperCase()} />
 
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
