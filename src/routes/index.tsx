@@ -437,6 +437,8 @@ function Index() {
           <span className="flicker">— FIN —</span>
         </div>
       </section>
+      )}
     </div>
+
   );
 }
