@@ -104,7 +104,7 @@ export function ChatWidget() {
                 }
               >
                 {m.role === "user" ? (
-                  <div className="max-w-[85%] rounded-2xl bg-foreground px-3 py-2 text-sm text-background">
+                  <div className="max-w-[85%] rounded-2xl bg-[#25D366] px-3 py-2 text-sm text-white">
                     {m.content}
                   </div>
                 ) : (
