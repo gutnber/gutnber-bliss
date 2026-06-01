@@ -28,9 +28,11 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-foreground/20 bg-background/85 backdrop-blur-sm">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="text-sm font-bold uppercase tracking-[0.2em]">
-            <span className="opacity-55">{"{"}</span>gutnber<span className="opacity-55">{"}"}</span>
+        <Link to="/" className="group flex items-center gap-2">
+          <span className="text-sm font-bold uppercase tracking-[0.2em] transition-transform duration-500 group-hover:tracking-[0.28em]">
+            <span className="opacity-55">{"{"}</span>
+            <span className="shine-text">gutnber</span>
+            <span className="opacity-55">{"}"}</span>
           </span>
         </Link>
 

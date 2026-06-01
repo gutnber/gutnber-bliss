@@ -197,3 +197,49 @@
 }
 
 .artisan-texture { /* legacy alias */ }
+
+/* ====== Premium letter animations ====== */
+@keyframes shine-sweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shine-text {
+  background: linear-gradient(
+    90deg,
+    currentColor 0%,
+    currentColor 40%,
+    oklch(0.92 0.18 145) 50%,
+    currentColor 60%,
+    currentColor 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: shine-sweep 4.5s ease-in-out infinite;
+}
+
+@keyframes letter-rise {
+  0%   { opacity: 0; transform: translateY(0.6em) rotateX(-40deg); filter: blur(6px); }
+  100% { opacity: 1; transform: translateY(0)     rotateX(0);      filter: blur(0); }
+}
+.letter-rise > span {
+  display: inline-block;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: letter-rise 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.55); }
+  70%  { box-shadow: 0 0 0 18px rgba(37, 211, 102, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+}
+.chat-pulse { animation: pulse-ring 2.2s ease-out infinite; }
+
+@keyframes chat-breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+.chat-breathe { animation: chat-breathe 3s ease-in-out infinite; }
