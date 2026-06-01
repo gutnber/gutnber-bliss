@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
-import { listVisibleSections, listVisibleBlocks, type SiteSection } from "@/lib/catalog-api";
+import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, type SiteSection } from "@/lib/catalog-api";
 
 const NUM_WORDS_ES = ["CERO","UNA","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE"];
 const numWord = (n: number) => NUM_WORDS_ES[n] ?? String(n);
