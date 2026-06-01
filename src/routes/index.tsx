@@ -278,10 +278,13 @@ function Index() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 004 — PRICING */}
+      {visible("pricing") && (
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <SectionMark n="004" label="PLANES · MXN / MES" />
+        <SectionMark n="004" label={(pricing?.subtitle ?? "PLANES · MXN / MES").toUpperCase()} />
+
         <h2 className="bignum mt-8 text-[clamp(2.25rem,5vw,4.5rem)]">
           <Brace>SUSCRIPCION</Brace>
           <span className="italic font-light"> mensual,</span>
