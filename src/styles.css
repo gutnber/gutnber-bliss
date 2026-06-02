@@ -241,15 +241,33 @@
   animation: letter-rise 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
 }
 
-/* Hero: ultra-thin outline letters */
+/* Hero: keeps solid fill + adds a thin shining outline with heartbeat pulse */
+@keyframes outline-heartbeat {
+  0%, 20%, 100% {
+    -webkit-text-stroke-color: var(--foreground);
+    text-shadow: none;
+  }
+  6% {
+    -webkit-text-stroke-color: oklch(0.95 0.28 145);
+    text-shadow: 0 0 6px oklch(0.95 0.28 145 / 0.55);
+  }
+  12% {
+    -webkit-text-stroke-color: var(--foreground);
+    text-shadow: none;
+  }
+  16% {
+    -webkit-text-stroke-color: oklch(0.95 0.28 145);
+    text-shadow: 0 0 4px oklch(0.95 0.28 145 / 0.45);
+  }
+}
 .hero-outline,
 .hero-outline > span {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  color: var(--foreground);
+  -webkit-text-fill-color: var(--foreground);
   -webkit-text-stroke: 1px var(--foreground);
   text-stroke: 1px var(--foreground);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  paint-order: stroke fill;
+  animation: outline-heartbeat 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 @media (min-width: 768px) {
   .hero-outline,
