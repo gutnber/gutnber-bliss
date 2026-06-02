@@ -125,22 +125,15 @@ function Index() {
             <Brace>GUTNBER · ENSENADA · BC</Brace>
           </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.15 }}
-            className="bignum mt-10 text-[clamp(3.5rem,12vw,11rem)]"
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
+            className="mt-10 w-full max-w-5xl px-4"
           >
-            <Brace>
-              <span className="letter-rise hero-outline inline-block align-baseline">
-                {"gutnber".split("").map((ch, i) => (
-                  <span key={i} style={{ animationDelay: `${0.2 + i * 0.07}s` }}>
-                    {ch}
-                  </span>
-                ))}
-              </span>
-            </Brace>
-          </motion.h1>
+            <h1 className="sr-only">Gutnber</h1>
+            <BraceWordmark className="mx-auto h-auto w-full" title="Gutnber" />
+          </motion.div>
 
           {/* halftone strip */}
           <div className="mt-8 h-12 w-[min(720px,90%)] halftone opacity-70" />
