@@ -13,9 +13,8 @@ export function Footer() {
 
         <div className="mt-8 grid gap-10 md:grid-cols-4">
           <div className="md:col-span-1">
-            <div className="flex items-center gap-2">
-              <BraceMark className="h-6 w-6" />
-              <span className="text-sm font-bold lowercase tracking-[0.05em]">gutnber</span>
+            <div className="flex items-center">
+              <BraceWordmark className="h-8 w-auto" />
             </div>
             <p className="mt-3 text-sm text-foreground/70">
               Estudio digital familiar. Artesanal pero escalable. Personal pero técnicamente elite.
