@@ -196,6 +196,38 @@ function PreciosPage() {
           </div>
         </FadeIn>
       )}
+
+      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open) { setGuestPlan(null); setGuestEmail(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Continuar con tu compra</DialogTitle>
+            <DialogDescription>
+              Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="guest-email">Correo electrónico</Label>
+            <Input
+              id="guest-email"
+              type="email"
+              placeholder="tu@correo.com"
+              value={guestEmail}
+              onChange={(e) => setGuestEmail(e.target.value)}
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
+              Cancelar
+            </Button>
+            <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
+              {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Ir a pagar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
