@@ -129,10 +129,11 @@ function Index() {
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
-            className="mt-10 w-full max-w-5xl px-4"
+            className="mt-10 flex w-full flex-col items-center gap-6 px-4"
           >
             <h1 className="sr-only">Gutnber</h1>
-            <BraceWordmark className="mx-auto h-auto w-full" title="Gutnber" />
+            <BraceMark className="h-20 w-20 sm:h-24 sm:w-24" title="Gutnber" />
+            <BraceWordmark className="h-auto w-[min(845px,58%)]" title="Gutnber" />
           </motion.div>
 
           {/* halftone strip */}
