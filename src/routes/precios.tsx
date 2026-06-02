@@ -1,14 +1,24 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, X, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, type ProductFull } from "@/lib/catalog-api";
 import { useAuth } from "@/hooks/use-auth";
-import { createCheckoutSession } from "@/lib/billing.functions";
+import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/precios")({
   head: () => ({
@@ -34,21 +44,16 @@ function formatPrice(p: ProductFull) {
 
 function PreciosPage() {
   const { isAdmin, user } = useAuth();
-  const navigate = useNavigate();
   const checkout = useServerFn(createCheckoutSession);
+  const guestCheckout = useServerFn(createGuestCheckoutSession);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [guestPlan, setGuestPlan] = useState<ProductFull | null>(null);
+  const [guestEmail, setGuestEmail] = useState("");
 
-  const handleBuy = async (plan: ProductFull) => {
-    const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
-    if (!v) return;
-    if (!user) {
-      toast.info("Inicia sesión para continuar con el pago");
-      navigate({ to: "/login" });
-      return;
-    }
-    setLoadingId(plan.id);
+  const startCheckout = async (variantId: string, planId: string) => {
+    setLoadingId(planId);
     try {
-      const { url } = await checkout({ data: { variantId: v.id } });
+      const { url } = await checkout({ data: { variantId } });
       if (url) window.location.href = url;
     } catch (e) {
       toast.error((e as Error).message);
@@ -56,6 +61,36 @@ function PreciosPage() {
       setLoadingId(null);
     }
   };
+
+  const handleBuy = async (plan: ProductFull) => {
+    const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
+    if (!v) return;
+    if (!user) {
+      setGuestPlan(plan);
+      return;
+    }
+    await startCheckout(v.id, plan.id);
+  };
+
+  const submitGuestCheckout = async () => {
+    if (!guestPlan) return;
+    const v = guestPlan.variants.find((x) => x.is_default) ?? guestPlan.variants[0];
+    if (!v) return;
+    const email = guestEmail.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      toast.error("Ingresa un correo válido");
+      return;
+    }
+    setLoadingId(guestPlan.id);
+    try {
+      const { url } = await guestCheckout({ data: { variantId: v.id, email } });
+      if (url) window.location.href = url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setLoadingId(null);
+    }
+  };
+
 
   const { data: plans, isLoading } = useQuery({
     queryKey: ["public", "products", "plan"],
@@ -161,6 +196,38 @@ function PreciosPage() {
           </div>
         </FadeIn>
       )}
+
+      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open) { setGuestPlan(null); setGuestEmail(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Continuar con tu compra</DialogTitle>
+            <DialogDescription>
+              Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="guest-email">Correo electrónico</Label>
+            <Input
+              id="guest-email"
+              type="email"
+              placeholder="tu@correo.com"
+              value={guestEmail}
+              onChange={(e) => setGuestEmail(e.target.value)}
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
+              Cancelar
+            </Button>
+            <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
+              {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Ir a pagar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
