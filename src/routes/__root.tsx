@@ -15,6 +15,7 @@ import { Navbar } from "@/components/Navbar";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Footer } from "@/components/Footer";
 import { ChatWidget } from "@/components/ChatWidget";
+import { PageLoader } from "@/components/PageLoader";
 
 function NotFoundComponent() {
   return (
