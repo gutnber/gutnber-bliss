@@ -127,8 +127,16 @@ function PreciosPage() {
                     ))}
                   </ul>
 
-                  <Button asChild className="mt-6 w-full" variant={plan.is_featured ? "default" : "outline"}>
-                    <Link to="/contacto">Elegir {plan.title} <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                  <Button
+                    onClick={() => handleBuy(plan)}
+                    disabled={loadingId === plan.id}
+                    className="mt-6 w-full"
+                    variant={plan.is_featured ? "default" : "outline"}
+                  >
+                    {loadingId === plan.id ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    Elegir {plan.title} <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </FadeIn>
