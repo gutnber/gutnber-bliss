@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X, LogOut, LayoutDashboard, ArrowUpRight } from "lucide-react";
-import { BraceMark } from "@/components/BraceMark";
+import { BraceWordmark } from "@/components/BraceMark";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { listSections } from "@/lib/catalog-api";
