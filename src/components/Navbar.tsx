@@ -28,7 +28,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-foreground/20 bg-background/85 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <div className="flex h-14 items-center justify-between px-4 sm:px-6">
         <Link to="/" className="group flex items-center">
           <BraceWordmark className="h-7 w-auto transition-transform duration-500 group-hover:scale-105" />
         </Link>
