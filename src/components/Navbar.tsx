@@ -29,8 +29,8 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-foreground/20 bg-background/85 backdrop-blur-sm">
       <div className="flex h-14 items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="group flex items-center">
-          <BraceWordmark className="h-7 w-auto transition-transform duration-500 group-hover:scale-105" />
+        <Link to="/" className="group flex items-center" aria-label="Gutnber — inicio">
+          <BraceMark className="h-8 w-8 transition-transform duration-500 group-hover:scale-105" />
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
