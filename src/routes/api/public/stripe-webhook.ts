@@ -1,0 +1,130 @@
+import { createFileRoute } from "@tanstack/react-router";
+import Stripe from "stripe";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getStripe } from "@/lib/stripe.server";
+
+export const Route = createFileRoute("/api/public/stripe-webhook")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const signature = request.headers.get("stripe-signature");
+        const whSecret = process.env.STRIPE_WEBHOOK_SECRET;
+        if (!signature || !whSecret) {
+          return new Response("Missing signature or secret", { status: 400 });
+        }
+        const body = await request.text();
+        const stripe = getStripe();
+
+        let event: Stripe.Event;
+        try {
+          event = stripe.webhooks.constructEvent(body, signature, whSecret);
+        } catch (err) {
+          console.error("[stripe-webhook] signature verify failed", err);
+          return new Response("Invalid signature", { status: 401 });
+        }
+
+        try {
+          switch (event.type) {
+            case "checkout.session.completed": {
+              const session = event.data.object as Stripe.Checkout.Session;
+              const stripeCustomerId =
+                typeof session.customer === "string" ? session.customer : session.customer?.id;
+              if (stripeCustomerId && session.customer_email) {
+                await supabaseAdmin
+                  .from("customers")
+                  .upsert(
+                    {
+                      stripe_customer_id: stripeCustomerId,
+                      email: session.customer_email,
+                      user_id: session.metadata?.supabase_user_id ?? null,
+                    },
+                    { onConflict: "stripe_customer_id" },
+                  );
+              }
+              break;
+            }
+            case "customer.subscription.created":
+            case "customer.subscription.updated":
+            case "customer.subscription.deleted": {
+              const sub = event.data.object as Stripe.Subscription;
+              await upsertSubscription(sub);
+              break;
+            }
+            case "invoice.payment_failed": {
+              const invoice = event.data.object as Stripe.Invoice;
+              const subId = typeof (invoice as unknown as { subscription?: string }).subscription === "string"
+                ? (invoice as unknown as { subscription: string }).subscription
+                : undefined;
+              if (subId) {
+                await supabaseAdmin
+                  .from("subscriptions")
+                  .update({ status: "past_due" })
+                  .eq("stripe_subscription_id", subId);
+              }
+              break;
+            }
+            default:
+              break;
+          }
+        } catch (err) {
+          console.error("[stripe-webhook] handler error", err);
+          return new Response("Handler error", { status: 500 });
+        }
+        return new Response("ok");
+      },
+    },
+  },
+});
+
+async function upsertSubscription(sub: Stripe.Subscription) {
+  const stripeCustomerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  const { data: customer } = await supabaseAdmin
+    .from("customers")
+    .select("id")
+    .eq("stripe_customer_id", stripeCustomerId)
+    .maybeSingle();
+  if (!customer) {
+    console.warn("[stripe-webhook] no customer row for", stripeCustomerId);
+    return;
+  }
+
+  const item = sub.items.data[0];
+  const stripePriceId = item?.price.id ?? null;
+
+  // Try to map back to product/variant
+  let variant_id: string | null = null;
+  let product_id: string | null = null;
+  if (stripePriceId) {
+    const { data: variant } = await supabaseAdmin
+      .from("product_variants")
+      .select("id, product_id")
+      .eq("stripe_price_id", stripePriceId)
+      .maybeSingle();
+    if (variant) {
+      variant_id = variant.id;
+      product_id = variant.product_id;
+    }
+  }
+
+  // current_period_* lives on item in newer API versions
+  const periodStart = (sub as unknown as { current_period_start?: number }).current_period_start
+    ?? item?.current_period_start;
+  const periodEnd = (sub as unknown as { current_period_end?: number }).current_period_end
+    ?? item?.current_period_end;
+
+  await supabaseAdmin.from("subscriptions").upsert(
+    {
+      customer_id: customer.id,
+      product_id,
+      variant_id,
+      stripe_subscription_id: sub.id,
+      stripe_price_id: stripePriceId,
+      status: sub.status,
+      current_period_start: periodStart ? new Date(periodStart * 1000).toISOString() : null,
+      current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+      cancel_at_period_end: sub.cancel_at_period_end ?? false,
+      trial_end: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+    },
+    { onConflict: "stripe_subscription_id" },
+  );
+}
