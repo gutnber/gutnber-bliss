@@ -41,12 +41,11 @@ export function PageLoader({ duration = 1400 }: { duration?: number }) {
             className="absolute inset-0 rounded-full border-2 border-transparent border-t-foreground"
             style={{ animation: "loader-spin 1.1s linear infinite" }}
           />
-          <img
-            src={markAsset.url}
-            alt=""
-            className="relative h-20 w-20 object-contain"
-            style={{ animation: "loader-pulse 1.4s ease-in-out infinite" }}
+          <BraceMark
+            title=""
+            className="relative inline-flex h-20 w-20 items-center justify-center text-foreground"
           />
+
         </div>
 
         <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.4em] text-foreground/60">
