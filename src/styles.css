@@ -259,8 +259,8 @@
   transition: -webkit-text-stroke-color 0.2s ease, text-stroke-color 0.2s ease;
 }
 .hero-outline > span:hover {
-  -webkit-text-stroke-color: oklch(0.78 0.22 145);
-  text-stroke-color: oklch(0.78 0.22 145);
+  -webkit-text-stroke-color: oklch(0.68 0.19 45);
+  text-stroke-color: oklch(0.68 0.19 45);
 }
 @media (min-width: 768px) {
   .hero-outline {
