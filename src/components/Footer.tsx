@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
+import { BraceMark } from "@/components/BraceMark";
 
 export function Footer() {
   return (
@@ -12,9 +13,10 @@ export function Footer() {
 
         <div className="mt-8 grid gap-10 md:grid-cols-4">
           <div className="md:col-span-1">
-            <span className="text-sm font-bold uppercase tracking-[0.2em]">
-              <span className="opacity-55">{"{"}</span>gutnber<span className="opacity-55">{"}"}</span>
-            </span>
+            <div className="flex items-center gap-2">
+              <BraceMark className="h-6 w-6" />
+              <span className="text-sm font-bold lowercase tracking-[0.05em]">gutnber</span>
+            </div>
             <p className="mt-3 text-sm text-foreground/70">
               Estudio digital familiar. Artesanal pero escalable. Personal pero técnicamente elite.
             </p>
