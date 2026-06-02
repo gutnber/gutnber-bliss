@@ -26,9 +26,12 @@ export const Route = createFileRoute("/cuenta")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: async () => {
+  beforeLoad: async ({ search }) => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/login" });
+    if (!data.user) {
+      if (search.status === "success") return;
+      throw redirect({ to: "/login" });
+    }
   },
   component: AccountPage,
 });
