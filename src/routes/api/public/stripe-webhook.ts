@@ -29,17 +29,48 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               const session = event.data.object as Stripe.Checkout.Session;
               const stripeCustomerId =
                 typeof session.customer === "string" ? session.customer : session.customer?.id;
-              if (stripeCustomerId && session.customer_email) {
+              const email = session.customer_email ?? session.customer_details?.email ?? session.metadata?.guest_email ?? null;
+
+              if (stripeCustomerId && email) {
                 await supabaseAdmin
                   .from("customers")
                   .upsert(
                     {
                       stripe_customer_id: stripeCustomerId,
-                      email: session.customer_email,
+                      email,
                       user_id: session.metadata?.supabase_user_id ?? null,
                     },
                     { onConflict: "stripe_customer_id" },
                   );
+              }
+
+              // Guest checkout: auto-invite user to set password
+              if (session.metadata?.guest_email && email) {
+                try {
+                  // Check if a Supabase auth user already exists with that email
+                  const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
+                  const exists = existingUsers?.users?.some(
+                    (u) => (u.email ?? "").toLowerCase() === email.toLowerCase(),
+                  );
+                  if (!exists) {
+                    const siteUrl = process.env.SITE_URL ?? "";
+                    await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+                      redirectTo: siteUrl ? `${siteUrl}/cuenta` : undefined,
+                    });
+                  } else if (stripeCustomerId) {
+                    // Link existing user to this customer row if not linked
+                    const user = existingUsers!.users!.find(
+                      (u) => (u.email ?? "").toLowerCase() === email.toLowerCase(),
+                    )!;
+                    await supabaseAdmin
+                      .from("customers")
+                      .update({ user_id: user.id })
+                      .eq("stripe_customer_id", stripeCustomerId)
+                      .is("user_id", null);
+                  }
+                } catch (e) {
+                  console.error("[stripe-webhook] guest invite failed", e);
+                }
               }
               break;
             }
