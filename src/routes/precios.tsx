@@ -33,7 +33,34 @@ function formatPrice(p: ProductFull) {
 }
 
 function PreciosPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const navigate = useNavigate();
+  const checkout = useServerFn(createCheckoutSession);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  const handleBuy = async (plan: ProductFull) => {
+    const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
+    if (!v) return;
+    if (!v.stripe_price_id) {
+      navigate({ to: "/contacto" });
+      return;
+    }
+    if (!user) {
+      toast.info("Inicia sesión para continuar con el pago");
+      navigate({ to: "/login" });
+      return;
+    }
+    setLoadingId(plan.id);
+    try {
+      const { url } = await checkout({ data: { variantId: v.id } });
+      if (url) window.location.href = url;
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
   const { data: plans, isLoading } = useQuery({
     queryKey: ["public", "products", "plan"],
     queryFn: () => listVisibleProductsByTypes(["plan"]),
