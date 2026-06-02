@@ -74,6 +74,94 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     return { url: session.url };
   });
 
+/* -------- PUBLIC: Guest checkout (no auth required) -------- */
+
+export const createGuestCheckoutSession = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({
+      variantId: z.string().uuid(),
+      email: z.string().trim().email().max(320),
+    }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const stripe = getStripe();
+    const email = data.email.toLowerCase();
+
+    const { data: variant, error } = await supabaseAdmin
+      .from("product_variants")
+      .select("*, products(*)")
+      .eq("id", data.variantId)
+      .single();
+    if (error || !variant) throw new Error("Variante no encontrada");
+
+    const period = BillingPeriodEnum.parse(variant.billing_period);
+    if (period === "free" || period === "quote") {
+      throw new Error("Este servicio no tiene checkout directo.");
+    }
+    if (!variant.stripe_price_id && (!variant.price_mxn || variant.price_mxn <= 0)) {
+      throw new Error("Este servicio no tiene precio configurado para checkout.");
+    }
+
+    // Find existing customer by email (could be authed user from previous purchase, or prior guest)
+    const { data: existingCustomer } = await supabaseAdmin
+      .from("customers")
+      .select("*")
+      .ilike("email", email)
+      .maybeSingle();
+
+    let stripeCustomerId: string;
+    if (existingCustomer) {
+      stripeCustomerId = existingCustomer.stripe_customer_id;
+    } else {
+      const sc = await stripe.customers.create({ email });
+      stripeCustomerId = sc.id;
+      const { error: insErr } = await supabaseAdmin
+        .from("customers")
+        .insert({ email, stripe_customer_id: stripeCustomerId, user_id: null });
+      if (insErr) throw new Error(insErr.message);
+    }
+
+    const mode: "subscription" | "payment" = period === "one_time" ? "payment" : "subscription";
+    const product = variant.products as { title?: string; description?: string | null } | null;
+    const lineItem = variant.stripe_price_id
+      ? { price: variant.stripe_price_id, quantity: 1 }
+      : {
+          price_data: {
+            currency: "mxn",
+            product_data: {
+              name: product?.title ?? "Servicio Gutnber",
+              description: product?.description ?? undefined,
+              metadata: { product_id: variant.product_id },
+            },
+            unit_amount: (variant.price_mxn ?? 0) * 100,
+            recurring:
+              period === "monthly"
+                ? { interval: "month" as const }
+                : period === "annual"
+                  ? { interval: "year" as const }
+                  : undefined,
+          },
+          quantity: 1,
+        };
+
+    const siteUrl = getSiteUrl();
+    const session = await stripe.checkout.sessions.create({
+      mode,
+      customer: stripeCustomerId,
+      line_items: [lineItem],
+      success_url: `${siteUrl}/cuenta?status=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}/precios?status=cancelled`,
+      allow_promotion_codes: true,
+      metadata: {
+        product_id: variant.product_id,
+        variant_id: variant.id,
+        guest_email: email,
+      },
+    });
+
+    return { url: session.url };
+  });
+
 /* -------- PUBLIC: open billing portal -------- */
 
 export const createBillingPortalSession = createServerFn({ method: "POST" })
