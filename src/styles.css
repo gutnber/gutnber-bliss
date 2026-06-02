@@ -260,14 +260,16 @@
     text-shadow: 0 0 4px oklch(0.95 0.28 145 / 0.45);
   }
 }
-.hero-outline,
-.hero-outline > span {
+.hero-outline {
   color: var(--foreground);
   -webkit-text-fill-color: var(--foreground);
   -webkit-text-stroke: 1px var(--foreground);
   text-stroke: 1px var(--foreground);
   paint-order: stroke fill;
   animation: outline-heartbeat 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.hero-outline > span {
+  -webkit-text-stroke: inherit;
 }
 @media (min-width: 768px) {
   .hero-outline,
