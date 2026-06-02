@@ -8,6 +8,8 @@ import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, typ
 import { ShaderBackdrop } from "@/components/ShaderBackdrop";
 import { ClientOnly } from "@/components/ClientOnly";
 import { BraceWordmark, BraceMark } from "@/components/BraceMark";
+import { DisciplinesAccordion } from "@/components/DisciplinesAccordion";
+
 
 const NUM_WORDS_ES = ["CERO","UNA","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE"];
 const numWord = (n: number) => NUM_WORDS_ES[n] ?? String(n);
@@ -218,26 +220,9 @@ function Index() {
           </div>
 
           <div className="lg:col-span-7">
-            <ol className="divide-y divide-foreground/15 border-y border-foreground/20">
-              {servicesList.map((s, i) => (
-                <li
-                  key={s.id}
-                  className="group grid grid-cols-12 gap-4 py-5 transition-colors hover:bg-foreground/[0.03]"
-                >
-                  <span className="col-span-2 text-xs tracking-[0.2em] text-foreground/60 sm:col-span-1">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="col-span-10 text-base font-semibold uppercase tracking-wider sm:col-span-4">
-                    <Brace>{s.title ?? ""}</Brace>
-                  </span>
-                  <span className="col-span-12 text-sm text-foreground/70 sm:col-span-6">
-                    {s.value ?? ""}
-                  </span>
-                  <ArrowUpRight className="hidden h-4 w-4 self-center text-foreground/40 transition group-hover:text-accent group-hover:translate-x-1 sm:col-span-1 sm:block" />
-                </li>
-              ))}
-            </ol>
+            <DisciplinesAccordion items={servicesList} />
           </div>
+
         </div>
       </section>
       )}
