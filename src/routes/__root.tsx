@@ -127,6 +127,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <PageLoader />
         <div className="paper-grain flex min-h-screen flex-col">
           <Navbar />
           <main className="flex-1">
