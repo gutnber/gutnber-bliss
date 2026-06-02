@@ -13,7 +13,10 @@ export function PageLoader({ duration = 1400 }: { duration?: number }) {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const leaveAt = setTimeout(() => setLeaving(true), duration - 350);
-    const gone = setTimeout(() => setVisible(false), duration);
+    const gone = setTimeout(() => {
+      setVisible(false);
+      document.body.style.overflow = prev;
+    }, duration);
     return () => {
       clearTimeout(leaveAt);
       clearTimeout(gone);
