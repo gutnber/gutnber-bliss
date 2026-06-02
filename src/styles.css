@@ -258,11 +258,6 @@
     text-stroke-width: 1.25px;
   }
 }
-  display: inline-block;
-  opacity: 0;
-  transform-origin: 50% 100%;
-  animation: letter-rise 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
-}
 
 @keyframes pulse-ring {
   0%   { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.55); }
