@@ -50,7 +50,19 @@ function isInsideFrame() {
   }
 }
 
-function openCheckoutUrl(url: string, onBlocked: (url: string) => void) {
+function prepareCheckoutWindow() {
+  if (!isInsideFrame()) return null;
+  const checkoutWindow = window.open("about:blank", "_blank", "noopener,noreferrer");
+  if (checkoutWindow) checkoutWindow.opener = null;
+  return checkoutWindow;
+}
+
+function openCheckoutUrl(url: string, pendingWindow: Window | null, onBlocked: (url: string) => void) {
+  if (pendingWindow && !pendingWindow.closed) {
+    pendingWindow.location.href = url;
+    return true;
+  }
+
   if (isInsideFrame()) {
     const checkoutWindow = window.open(url, "_blank");
     if (checkoutWindow) {
@@ -77,10 +89,12 @@ function PreciosPage() {
 
   const startCheckout = async (variantId: string, planId: string) => {
     setLoadingId(planId);
+    const checkoutWindow = prepareCheckoutWindow();
     try {
       const { url } = await checkout({ data: { variantId } });
-      if (url) openCheckoutUrl(url, setCheckoutUrl);
+      if (url) openCheckoutUrl(url, checkoutWindow, setCheckoutUrl);
     } catch (e) {
+      if (checkoutWindow && !checkoutWindow.closed) checkoutWindow.close();
       toast.error((e as Error).message);
     } finally {
       setLoadingId(null);
@@ -108,13 +122,15 @@ function PreciosPage() {
     }
     setCheckoutUrl(null);
     setLoadingId(guestPlan.id);
+    const checkoutWindow = prepareCheckoutWindow();
     try {
       const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url && openCheckoutUrl(url, setCheckoutUrl)) {
+      if (url && openCheckoutUrl(url, checkoutWindow, setCheckoutUrl)) {
         setGuestPlan(null);
         setGuestEmail("");
       }
     } catch (e) {
+      if (checkoutWindow && !checkoutWindow.closed) checkoutWindow.close();
       toast.error((e as Error).message);
     } finally {
       setLoadingId(null);
