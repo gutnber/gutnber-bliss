@@ -32,9 +32,7 @@ function getPublicSupabase() {
 
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
-    z.object({ variantId: z.string().uuid() }).parse(input),
-  )
+  .inputValidator((input) => z.object({ variantId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const stripe = getStripe();
     const { userId, claims } = context;
@@ -111,10 +109,12 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
 
 export const createGuestCheckoutSession = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({
-      variantId: z.string().uuid(),
-      email: z.string().trim().email().max(320),
-    }).parse(input),
+    z
+      .object({
+        variantId: z.string().uuid(),
+        email: z.string().trim().email().max(320),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const stripe = getStripe();
@@ -223,15 +223,15 @@ export const listMySubscriptions = createServerFn({ method: "GET" })
 
 /* -------- ADMIN helpers (assertAdmin imported from billing.server) -------- */
 
-
-
 export const adminListSubscriptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(supabaseAdmin, context.userId);
     const { data, error } = await supabaseAdmin
       .from("subscriptions")
-      .select("*, customers(email, user_id), products(title), product_variants(label, price_mxn, billing_period)")
+      .select(
+        "*, customers(email, user_id), products(title), product_variants(label, price_mxn, billing_period)",
+      )
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return { subscriptions: data ?? [] };
@@ -240,10 +240,12 @@ export const adminListSubscriptions = createServerFn({ method: "GET" })
 export const adminCancelSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({
-      subscriptionId: z.string().uuid(),
-      atPeriodEnd: z.boolean().default(true),
-    }).parse(input),
+    z
+      .object({
+        subscriptionId: z.string().uuid(),
+        atPeriodEnd: z.boolean().default(true),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(supabaseAdmin, context.userId);
@@ -268,10 +270,12 @@ export const adminCancelSubscription = createServerFn({ method: "POST" })
 export const adminUpdateSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({
-      subscriptionId: z.string().uuid(),
-      newVariantId: z.string().uuid(),
-    }).parse(input),
+    z
+      .object({
+        subscriptionId: z.string().uuid(),
+        newVariantId: z.string().uuid(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(supabaseAdmin, context.userId);
@@ -299,11 +303,13 @@ export const adminUpdateSubscription = createServerFn({ method: "POST" })
 export const adminGrantSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({
-      userEmail: z.string().email(),
-      variantId: z.string().uuid(),
-      trialDays: z.number().int().min(1).max(365).default(30),
-    }).parse(input),
+    z
+      .object({
+        userEmail: z.string().email(),
+        variantId: z.string().uuid(),
+        trialDays: z.number().int().min(1).max(365).default(30),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(supabaseAdmin, context.userId);
@@ -349,9 +355,7 @@ export const adminGrantSubscription = createServerFn({ method: "POST" })
 
 export const syncVariantToStripe = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
-    z.object({ variantId: z.string().uuid() }).parse(input),
-  )
+  .inputValidator((input) => z.object({ variantId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(supabaseAdmin, context.userId);
     const stripe = getStripe();
@@ -363,7 +367,12 @@ export const syncVariantToStripe = createServerFn({ method: "POST" })
       .single();
     if (!variant || !variant.products) throw new Error("Variante no encontrada");
 
-    const product = variant.products as { id: string; title: string; description: string | null; stripe_product_id: string | null };
+    const product = variant.products as {
+      id: string;
+      title: string;
+      description: string | null;
+      stripe_product_id: string | null;
+    };
 
     // Ensure product in Stripe
     let stripeProductId = product.stripe_product_id;
