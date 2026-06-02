@@ -508,16 +508,28 @@ function GrantDialog({
                 <SelectValue placeholder="Selecciona producto y plan" />
               </SelectTrigger>
               <SelectContent>
-                {variants
-                  .filter((v) => v.stripe_price_id)
-                  .map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
+                {variants.length === 0 ? (
+                  <div className="px-3 py-6 text-center text-xs text-foreground/60">
+                    No hay variantes en el catálogo.
+                  </div>
+                ) : (
+                  variants.map((v) => (
+                    <SelectItem key={v.id} value={v.id} disabled={!v.stripe_price_id}>
                       {v.products?.title} — {v.label ?? v.billing_period} · {formatMxn(v.price_mxn)}
+                      {!v.stripe_price_id && " · (sin Stripe)"}
                     </SelectItem>
-                  ))}
+                  ))
+                )}
               </SelectContent>
             </Select>
+            {variants.some((v) => !v.stripe_price_id) && (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                Algunas variantes no están sincronizadas con Stripe. Ve a{" "}
+                <a href="/admin/catalog" className="underline">/admin/catalog</a> y presiona “Sincronizar a Stripe”.
+              </p>
+            )}
           </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="grant-trial">Días de prueba</Label>
             <Input
