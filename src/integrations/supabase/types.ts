@@ -44,8 +44,41 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_notes: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          lead_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          lead_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          lead_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_notes_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
+          assigned_to: string | null
           company: string | null
           created_at: string
           email: string
@@ -53,11 +86,16 @@ export type Database = {
           interested_in: string | null
           message: string
           name: string
+          next_action_at: string | null
           phone: string | null
           source: string | null
+          stage: string
           status: string
+          tags: string[]
+          updated_at: string
         }
         Insert: {
+          assigned_to?: string | null
           company?: string | null
           created_at?: string
           email: string
@@ -65,11 +103,16 @@ export type Database = {
           interested_in?: string | null
           message: string
           name: string
+          next_action_at?: string | null
           phone?: string | null
           source?: string | null
+          stage?: string
           status?: string
+          tags?: string[]
+          updated_at?: string
         }
         Update: {
+          assigned_to?: string | null
           company?: string | null
           created_at?: string
           email?: string
@@ -77,9 +120,13 @@ export type Database = {
           interested_in?: string | null
           message?: string
           name?: string
+          next_action_at?: string | null
           phone?: string | null
           source?: string | null
+          stage?: string
           status?: string
+          tags?: string[]
+          updated_at?: string
         }
         Relationships: []
       }
