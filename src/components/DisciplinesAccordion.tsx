@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -83,19 +83,17 @@ export function DisciplinesAccordion({ items }: { items: Item[] }) {
 function VideoPanel({ src, playing }: { src: string; playing: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
 
-  // Toggle play/pause when `playing` changes.
-  if (typeof window !== "undefined") {
-    queueMicrotask(() => {
-      const v = ref.current;
-      if (!v) return;
-      if (playing) {
-        v.currentTime = 0;
-        v.play().catch(() => {});
-      } else {
-        v.pause();
-      }
-    });
-  }
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (playing) {
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [playing]);
+
 
   return (
     <div className="relative aspect-video w-full overflow-hidden border border-foreground/20 bg-paper">
