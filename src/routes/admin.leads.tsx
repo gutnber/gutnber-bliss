@@ -634,18 +634,18 @@ function LeadEditor({ lead }: { lead: Lead }) {
       <Field label="Interés">
         <Input value={draft.interested_in} onChange={(e) => setDraft({ ...draft, interested_in: e.target.value })} />
       </Field>
-      <Field label={(
+      <Field label={
         <span className="flex items-center gap-1"><TagIcon className="h-3 w-3" /> Tags</span>
-      ) as unknown as string}>
+     }>
         <Input
           value={draft.tags}
           onChange={(e) => setDraft({ ...draft, tags: e.target.value })}
           placeholder="vip, referido"
         />
       </Field>
-      <Field label={(
+      <Field label={
         <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Próxima acción</span>
-      ) as unknown as string}>
+     }>
         <Input
           type="datetime-local"
           value={draft.next_action_at}
