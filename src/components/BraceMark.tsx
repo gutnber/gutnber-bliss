@@ -15,10 +15,16 @@ function InlineSvg({ raw, className, title }: { raw: string; className?: string;
       className={className}
       style={{ display: "inline-block", lineHeight: 0, color: "currentColor" }}
       dangerouslySetInnerHTML={{
-        __html: raw.replace(
-          /<svg([^>]*)>/,
-          '<svg$1 preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">'
-        ),
+        __html: raw.replace(/<svg([^>]*)>/, (_m, attrs: string) => {
+          const w = /\bwidth="([\d.]+)"/.exec(attrs)?.[1];
+          const h = /\bheight="([\d.]+)"/.exec(attrs)?.[1];
+          const hasVB = /\bviewBox=/.test(attrs);
+          const cleaned = attrs
+            .replace(/\s*width="[^"]*"/, "")
+            .replace(/\s*height="[^"]*"/, "");
+          const vb = hasVB ? "" : ` viewBox="0 0 ${w ?? 100} ${h ?? 100}"`;
+          return `<svg${cleaned}${vb} preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">`;
+        }),
       }}
     />
   );
