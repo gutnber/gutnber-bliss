@@ -1,0 +1,2 @@
+UPDATE public.homepage_blocks SET sort_order = 14 WHERE block_type = 'service' AND title = 'WEBMASTER & SITIOS';
+UPDATE public.homepage_blocks SET sort_order = 12 WHERE block_type = 'service' AND title = 'CRM & AUTOMATIZACIÓN';
