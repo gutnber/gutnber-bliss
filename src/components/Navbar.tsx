@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X, LogOut, LayoutDashboard, ArrowUpRight } from "lucide-react";
+import { BraceMark } from "@/components/BraceMark";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { listSections } from "@/lib/catalog-api";
@@ -29,10 +30,9 @@ export function Navbar() {
     <header className="sticky top-0 z-40 w-full border-b border-foreground/20 bg-background/85 backdrop-blur-sm">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="group flex items-center gap-2">
-          <span className="text-sm font-bold uppercase tracking-[0.2em] transition-transform duration-500 group-hover:tracking-[0.28em]">
-            <span className="opacity-55">{"{"}</span>
-            <span className="shine-text">gutnber</span>
-            <span className="opacity-55">{"}"}</span>
+          <BraceMark className="h-6 w-6 transition-transform duration-500 group-hover:rotate-3" />
+          <span className="text-sm font-bold lowercase tracking-[0.05em] transition-transform duration-500 group-hover:tracking-[0.12em]">
+            gutnber
           </span>
         </Link>
 
