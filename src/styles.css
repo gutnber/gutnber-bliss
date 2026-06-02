@@ -43,7 +43,7 @@
 
   --paper: oklch(0.965 0.008 80);
   --ink: oklch(0.18 0.01 80);
-  --marker: oklch(0.68 0.22 35);     /* orange highlighter */
+  --marker: oklch(0.18 0.01 80);     /* mono: solid ink block */
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -147,7 +147,11 @@
 
 .marker-bg {
   background: var(--marker);
-  color: var(--ink);
+  color: var(--paper);
+}
+.dark .marker-bg {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .tag-pill {
