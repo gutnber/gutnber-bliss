@@ -2,7 +2,7 @@ import { Composition } from "remotion";
 import { DisciplineVideo, DISCIPLINES } from "./MainVideo";
 
 const FPS = 30;
-const DURATION = 180; // 6s
+const DURATION = 360; // 12s
 
 export const RemotionRoot = () => (
   <>
