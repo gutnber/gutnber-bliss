@@ -3,35 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getStripe, getSiteUrl } from "./stripe.server";
+import { ensureCustomer, assertAdmin } from "./billing.server";
 
 const BillingPeriodEnum = z.enum(["monthly", "annual", "one_time", "free", "quote"]);
-
-async function ensureCustomer(userId: string, email: string) {
-  const stripe = getStripe();
-  const { data: existing } = await supabaseAdmin
-    .from("customers")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (existing) return existing;
-
-  const customer = await stripe.customers.create({
-    email,
-    metadata: { supabase_user_id: userId },
-  });
-  const { data, error } = await supabaseAdmin
-    .from("customers")
-    .insert({
-      user_id: userId,
-      email,
-      stripe_customer_id: customer.id,
-    })
-    .select("*")
-    .single();
-  if (error) throw new Error(error.message);
-  return data;
-}
 
 /* -------- PUBLIC: Checkout for a variant -------- */
 
