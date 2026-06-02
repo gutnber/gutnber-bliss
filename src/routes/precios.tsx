@@ -41,10 +41,6 @@ function PreciosPage() {
   const handleBuy = async (plan: ProductFull) => {
     const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
     if (!v) return;
-    if (!v.stripe_price_id) {
-      navigate({ to: "/contacto" });
-      return;
-    }
     if (!user) {
       toast.info("Inicia sesión para continuar con el pago");
       navigate({ to: "/login" });
