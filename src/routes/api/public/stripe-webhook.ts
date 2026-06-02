@@ -56,10 +56,21 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
                   );
                   if (!exists) {
                     const siteUrl = process.env.SITE_URL ?? "";
-                    await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-                      redirectTo: siteUrl ? `${siteUrl}/cuenta` : undefined,
-                    });
+                    const redirectTo = siteUrl ? `${siteUrl}/cuenta` : undefined;
+                    // Generate the invite action link WITHOUT sending Supabase's default email.
+                    const { data: linkData, error: linkErr } =
+                      await supabaseAdmin.auth.admin.generateLink({
+                        type: "invite",
+                        email,
+                        options: redirectTo ? { redirectTo } : undefined,
+                      });
+                    if (linkErr) throw linkErr;
+                    const actionLink = linkData?.properties?.action_link;
+                    if (actionLink) {
+                      await sendGutnberActivationEmail({ to: email, actionLink });
+                    }
                   } else if (stripeCustomerId) {
+
                     // Link existing user to this customer row if not linked
                     const user = existingUsers!.users!.find(
                       (u) => (u.email ?? "").toLowerCase() === email.toLowerCase(),
