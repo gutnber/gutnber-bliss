@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      customers: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          stripe_customer_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          stripe_customer_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          stripe_customer_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       homepage_blocks: {
         Row: {
           block_type: string
@@ -259,6 +283,7 @@ export type Database = {
           is_visible: boolean
           slug: string
           sort_order: number
+          stripe_product_id: string | null
           subtitle: string | null
           title: string
           type: string
@@ -275,6 +300,7 @@ export type Database = {
           is_visible?: boolean
           slug: string
           sort_order?: number
+          stripe_product_id?: string | null
           subtitle?: string | null
           title: string
           type: string
@@ -291,6 +317,7 @@ export type Database = {
           is_visible?: boolean
           slug?: string
           sort_order?: number
+          stripe_product_id?: string | null
           subtitle?: string | null
           title?: string
           type?: string
@@ -363,6 +390,76 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          customer_id: string
+          id: string
+          product_id: string | null
+          status: string
+          stripe_price_id: string | null
+          stripe_subscription_id: string
+          trial_end: string | null
+          updated_at: string
+          variant_id: string | null
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          customer_id: string
+          id?: string
+          product_id?: string | null
+          status: string
+          stripe_price_id?: string | null
+          stripe_subscription_id: string
+          trial_end?: string | null
+          updated_at?: string
+          variant_id?: string | null
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          customer_id?: string
+          id?: string
+          product_id?: string | null
+          status?: string
+          stripe_price_id?: string | null
+          stripe_subscription_id?: string
+          trial_end?: string | null
+          updated_at?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

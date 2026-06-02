@@ -14,6 +14,7 @@ import { Route as PreciosRouteImport } from './routes/precios'
 import { Route as NosotrosRouteImport } from './routes/nosotros'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as CursosRouteImport } from './routes/cursos'
+import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
@@ -23,6 +24,7 @@ import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as AdminCatalogRouteImport } from './routes/admin.catalog'
 import { Route as AdminBlocksRouteImport } from './routes/admin.blocks'
+import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
 const ServiciosRoute = ServiciosRouteImport.update({
   id: '/servicios',
@@ -47,6 +49,11 @@ const LoginRoute = LoginRouteImport.update({
 const CursosRoute = CursosRouteImport.update({
   id: '/cursos',
   path: '/cursos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CuentaRoute = CuentaRouteImport.update({
+  id: '/cuenta',
+  path: '/cuenta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactoRoute = ContactoRouteImport.update({
@@ -94,11 +101,17 @@ const AdminBlocksRoute = AdminBlocksRouteImport.update({
   path: '/blocks',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
+  id: '/api/public/stripe-webhook',
+  path: '/api/public/stripe-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/contacto': typeof ContactoRoute
+  '/cuenta': typeof CuentaRoute
   '/cursos': typeof CursosRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
@@ -110,10 +123,12 @@ export interface FileRoutesByFullPath {
   '/admin/sections': typeof AdminSectionsRoute
   '/api/chat': typeof ApiChatRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contacto': typeof ContactoRoute
+  '/cuenta': typeof CuentaRoute
   '/cursos': typeof CursosRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
@@ -125,12 +140,14 @@ export interface FileRoutesByTo {
   '/admin/sections': typeof AdminSectionsRoute
   '/api/chat': typeof ApiChatRoute
   '/admin': typeof AdminIndexRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/contacto': typeof ContactoRoute
+  '/cuenta': typeof CuentaRoute
   '/cursos': typeof CursosRoute
   '/login': typeof LoginRoute
   '/nosotros': typeof NosotrosRoute
@@ -142,6 +159,7 @@ export interface FileRoutesById {
   '/admin/sections': typeof AdminSectionsRoute
   '/api/chat': typeof ApiChatRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,6 +167,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/contacto'
+    | '/cuenta'
     | '/cursos'
     | '/login'
     | '/nosotros'
@@ -160,10 +179,12 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/api/chat'
     | '/admin/'
+    | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/contacto'
+    | '/cuenta'
     | '/cursos'
     | '/login'
     | '/nosotros'
@@ -175,11 +196,13 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/api/chat'
     | '/admin'
+    | '/api/public/stripe-webhook'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/contacto'
+    | '/cuenta'
     | '/cursos'
     | '/login'
     | '/nosotros'
@@ -191,18 +214,21 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/api/chat'
     | '/admin/'
+    | '/api/public/stripe-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   ContactoRoute: typeof ContactoRoute
+  CuentaRoute: typeof CuentaRoute
   CursosRoute: typeof CursosRoute
   LoginRoute: typeof LoginRoute
   NosotrosRoute: typeof NosotrosRoute
   PreciosRoute: typeof PreciosRoute
   ServiciosRoute: typeof ServiciosRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -240,6 +266,13 @@ declare module '@tanstack/react-router' {
       path: '/cursos'
       fullPath: '/cursos'
       preLoaderRoute: typeof CursosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cuenta': {
+      id: '/cuenta'
+      path: '/cuenta'
+      fullPath: '/cuenta'
+      preLoaderRoute: typeof CuentaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contacto': {
@@ -305,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBlocksRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/stripe-webhook': {
+      id: '/api/public/stripe-webhook'
+      path: '/api/public/stripe-webhook'
+      fullPath: '/api/public/stripe-webhook'
+      preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -330,23 +370,15 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   ContactoRoute: ContactoRoute,
+  CuentaRoute: CuentaRoute,
   CursosRoute: CursosRoute,
   LoginRoute: LoginRoute,
   NosotrosRoute: NosotrosRoute,
   PreciosRoute: PreciosRoute,
   ServiciosRoute: ServiciosRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

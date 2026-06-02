@@ -1,0 +1,144 @@
+import { createFileRoute, redirect, useSearch } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, ExternalLink, CheckCircle2, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  listMySubscriptions,
+  createBillingPortalSession,
+} from "@/lib/billing.functions";
+
+const searchSchema = z.object({
+  status: z.enum(["success", "cancelled"]).optional(),
+  session_id: z.string().optional(),
+});
+
+export const Route = createFileRoute("/cuenta")({
+  validateSearch: searchSchema,
+  head: () => ({
+    meta: [
+      { title: "Mi cuenta — Gutnber" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/login" });
+  },
+  component: AccountPage,
+});
+
+interface SubRow {
+  id: string;
+  stripe_subscription_id: string;
+  status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  trial_end: string | null;
+  products?: { title: string; slug: string } | null;
+  product_variants?: { label: string | null; price_mxn: number | null; billing_period: string } | null;
+}
+
+function AccountPage() {
+  const { status } = useSearch({ from: "/cuenta" });
+  const fetchSubs = useServerFn(listMySubscriptions);
+  const openPortal = useServerFn(createBillingPortalSession);
+  const [portalLoading, setPortalLoading] = useState(false);
+
+  useEffect(() => {
+    if (status === "success") toast.success("¡Pago exitoso! Tu suscripción se está activando.");
+    if (status === "cancelled") toast.info("Checkout cancelado.");
+  }, [status]);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["my-subscriptions"],
+    queryFn: () => fetchSubs(),
+  });
+
+  const handlePortal = async () => {
+    setPortalLoading(true);
+    try {
+      const { url } = await openPortal();
+      if (url) window.location.href = url;
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setPortalLoading(false);
+    }
+  };
+
+  const subs = (data?.subscriptions ?? []) as SubRow[];
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <h1 className="text-3xl font-extrabold tracking-tight">Mi cuenta</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Gestiona tu suscripción y método de pago.
+      </p>
+
+      <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold">Suscripciones</h2>
+          <Button onClick={handlePortal} disabled={portalLoading} size="sm">
+            {portalLoading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <ExternalLink className="mr-2 h-4 w-4" />
+            )}
+            Administrar pago
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : subs.length === 0 ? (
+          <p className="mt-6 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+            Aún no tienes suscripciones activas.
+          </p>
+        ) : (
+          <div className="mt-6 space-y-3">
+            {subs.map((s) => (
+              <SubscriptionRow key={s.id} sub={s} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SubscriptionRow({ sub }: { sub: SubRow }) {
+  const ok = sub.status === "active" || sub.status === "trialing";
+  return (
+    <div className="rounded-xl border border-border/60 bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            {ok ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-rose-500" />}
+            <h3 className="font-semibold">{sub.products?.title ?? "Plan"}</h3>
+            <Badge variant={ok ? "default" : "secondary"}>{sub.status}</Badge>
+            {sub.cancel_at_period_end && <Badge variant="outline">Se cancela al final del periodo</Badge>}
+          </div>
+          {sub.product_variants && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {sub.product_variants.label ?? sub.product_variants.billing_period}
+              {sub.product_variants.price_mxn != null && ` · $${sub.product_variants.price_mxn.toLocaleString("es-MX")} MXN`}
+            </p>
+          )}
+          {sub.current_period_end && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Próximo cobro: {new Date(sub.current_period_end).toLocaleDateString("es-MX", { dateStyle: "medium" })}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

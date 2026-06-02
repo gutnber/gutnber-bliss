@@ -1,10 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Check, X, ArrowRight, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, type ProductFull } from "@/lib/catalog-api";
 import { useAuth } from "@/hooks/use-auth";
+import { createCheckoutSession } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/precios")({
   head: () => ({
@@ -29,7 +33,34 @@ function formatPrice(p: ProductFull) {
 }
 
 function PreciosPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const navigate = useNavigate();
+  const checkout = useServerFn(createCheckoutSession);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  const handleBuy = async (plan: ProductFull) => {
+    const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
+    if (!v) return;
+    if (!v.stripe_price_id) {
+      navigate({ to: "/contacto" });
+      return;
+    }
+    if (!user) {
+      toast.info("Inicia sesión para continuar con el pago");
+      navigate({ to: "/login" });
+      return;
+    }
+    setLoadingId(plan.id);
+    try {
+      const { url } = await checkout({ data: { variantId: v.id } });
+      if (url) window.location.href = url;
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
   const { data: plans, isLoading } = useQuery({
     queryKey: ["public", "products", "plan"],
     queryFn: () => listVisibleProductsByTypes(["plan"]),
@@ -96,8 +127,16 @@ function PreciosPage() {
                     ))}
                   </ul>
 
-                  <Button asChild className="mt-6 w-full" variant={plan.is_featured ? "default" : "outline"}>
-                    <Link to="/contacto">Elegir {plan.title} <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                  <Button
+                    onClick={() => handleBuy(plan)}
+                    disabled={loadingId === plan.id}
+                    className="mt-6 w-full"
+                    variant={plan.is_featured ? "default" : "outline"}
+                  >
+                    {loadingId === plan.id ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : null}
+                    Elegir {plan.title} <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </FadeIn>
