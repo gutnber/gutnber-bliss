@@ -1,4 +1,6 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Sequence } from "remotion";
+import { TransitionSeries, linearTiming } from "@remotion/transitions";
+import { wipe } from "@remotion/transitions/wipe";
 import { PAPER, INK, MARKER, INK_SOFT, INK_LINE, mono, serif } from "./theme";
 
 export const DISCIPLINES = [
