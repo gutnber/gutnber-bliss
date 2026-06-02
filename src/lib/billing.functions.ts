@@ -94,17 +94,9 @@ export const listMySubscriptions = createServerFn({ method: "GET" })
     return { subscriptions: data ?? [] };
   });
 
-/* -------- ADMIN helpers -------- */
+/* -------- ADMIN helpers (assertAdmin imported from billing.server) -------- */
 
-async function assertAdmin(supabase: typeof supabaseAdmin, userId: string) {
-  const { data, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "admin")
-    .maybeSingle();
-  if (error || !data) throw new Error("Solo administradores");
-}
+
 
 export const adminListSubscriptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
