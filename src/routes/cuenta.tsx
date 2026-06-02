@@ -52,16 +52,39 @@ function AccountPage() {
   const fetchSubs = useServerFn(listMySubscriptions);
   const openPortal = useServerFn(createBillingPortalSession);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [hasUser, setHasUser] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (status === "success") toast.success("¡Pago exitoso! Tu suscripción se está activando.");
+    supabase.auth.getUser().then(({ data }) => setHasUser(!!data.user));
+  }, []);
+
+  useEffect(() => {
+    if (status === "success" && hasUser) toast.success("¡Pago exitoso! Tu suscripción se está activando.");
     if (status === "cancelled") toast.info("Checkout cancelado.");
-  }, [status]);
+  }, [status, hasUser]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["my-subscriptions"],
     queryFn: () => fetchSubs(),
+    enabled: hasUser === true,
   });
+
+  if (hasUser === false && status === "success") {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 sm:px-6 text-center">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight">¡Pago confirmado!</h1>
+        <p className="mt-3 text-muted-foreground">
+          Te enviamos un correo con un enlace para activar tu cuenta y definir tu contraseña.
+          Una vez activada, podrás ver y administrar tu suscripción aquí.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Si no lo encuentras, revisa tu carpeta de spam.
+        </p>
+      </div>
+    );
+  }
+
 
   const handlePortal = async () => {
     setPortalLoading(true);
