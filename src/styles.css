@@ -199,27 +199,35 @@
 .artisan-texture { /* legacy alias */ }
 
 /* ====== Premium letter animations ====== */
-@keyframes shine-sweep {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+/* Heartbeat shine: a thin bright line passes through with a double-beat rhythm, then rests */
+@keyframes shine-heartbeat {
+  0%   { background-position: 120% 0; }
+  8%   { background-position: -20% 0; }    /* first beat sweeps across */
+  16%  { background-position: -120% 0; }
+  22%  { background-position: 120% 0; }    /* reset off-screen right */
+  30%  { background-position: -20% 0; }    /* second quick beat */
+  38%  { background-position: -120% 0; }
+  100% { background-position: -120% 0; }   /* long rest before next pair */
 }
 .shine-text {
   --shine-base: var(--foreground);
-  --shine-hi: oklch(0.82 0.22 145);
+  --shine-hi: oklch(0.95 0.28 145);
   background-image: linear-gradient(
-    90deg,
+    100deg,
     var(--shine-base) 0%,
-    var(--shine-base) 40%,
-    var(--shine-hi) 50%,
-    var(--shine-base) 60%,
+    var(--shine-base) 46%,
+    var(--shine-hi) 49%,
+    #ffffff 50%,
+    var(--shine-hi) 51%,
+    var(--shine-base) 54%,
     var(--shine-base) 100%
   );
-  background-size: 200% 100%;
+  background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: shine-sweep 4.5s ease-in-out infinite;
+  animation: shine-heartbeat 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes letter-rise {
