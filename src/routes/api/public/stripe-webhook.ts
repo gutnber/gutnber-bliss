@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getStripe } from "@/lib/stripe.server";
+import { sendGutnberActivationEmail } from "@/lib/emails/send-activation.server";
+
 
 export const Route = createFileRoute("/api/public/stripe-webhook")({
   server: {
