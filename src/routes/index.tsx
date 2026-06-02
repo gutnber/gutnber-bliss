@@ -7,7 +7,7 @@ import henryPhoto from "@/assets/henry.png";
 import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, type SiteSection } from "@/lib/catalog-api";
 import { ShaderBackdrop } from "@/components/ShaderBackdrop";
 import { ClientOnly } from "@/components/ClientOnly";
-import { BraceWordmark } from "@/components/BraceMark";
+import { BraceWordmark, BraceMark } from "@/components/BraceMark";
 
 const NUM_WORDS_ES = ["CERO","UNA","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE"];
 const numWord = (n: number) => NUM_WORDS_ES[n] ?? String(n);
