@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Mail, Phone, MapPin, ArrowUpRight } from "lucide-react";
-import { BraceMark } from "@/components/BraceMark";
+import { BraceWordmark } from "@/components/BraceMark";
 
 export function Footer() {
   return (
