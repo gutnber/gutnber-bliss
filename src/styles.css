@@ -43,7 +43,7 @@
 
   --paper: oklch(0.965 0.008 80);
   --ink: oklch(0.18 0.01 80);
-  --marker: oklch(0.18 0.01 80);     /* mono: solid ink block */
+  --marker: oklch(0.68 0.19 45);     /* warm orange marker */
 
   --background: var(--paper);
   --foreground: var(--ink);
