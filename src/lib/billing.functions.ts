@@ -1,0 +1,314 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getStripe, getSiteUrl } from "./stripe.server";
+
+const BillingPeriodEnum = z.enum(["monthly", "annual", "one_time", "free", "quote"]);
+
+async function ensureCustomer(userId: string, email: string) {
+  const stripe = getStripe();
+  const { data: existing } = await supabaseAdmin
+    .from("customers")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (existing) return existing;
+
+  const customer = await stripe.customers.create({
+    email,
+    metadata: { supabase_user_id: userId },
+  });
+  const { data, error } = await supabaseAdmin
+    .from("customers")
+    .insert({
+      user_id: userId,
+      email,
+      stripe_customer_id: customer.id,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/* -------- PUBLIC: Checkout for a variant -------- */
+
+export const createCheckoutSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ variantId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const stripe = getStripe();
+    const { userId, claims } = context;
+    const email = (claims as { email?: string }).email ?? "";
+
+    const { data: variant, error } = await supabaseAdmin
+      .from("product_variants")
+      .select("*, products(*)")
+      .eq("id", data.variantId)
+      .single();
+    if (error || !variant) throw new Error("Variante no encontrada");
+    if (!variant.stripe_price_id) {
+      throw new Error("Esta variante no está sincronizada con Stripe. Configura stripe_price_id en /admin/catalog.");
+    }
+
+    const customer = await ensureCustomer(userId, email);
+    const period = BillingPeriodEnum.parse(variant.billing_period);
+    const mode: "subscription" | "payment" = period === "one_time" ? "payment" : "subscription";
+
+    const siteUrl = getSiteUrl();
+    const session = await stripe.checkout.sessions.create({
+      mode,
+      customer: customer.stripe_customer_id,
+      line_items: [{ price: variant.stripe_price_id, quantity: 1 }],
+      success_url: `${siteUrl}/cuenta?status=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}/precios?status=cancelled`,
+      allow_promotion_codes: true,
+      metadata: {
+        product_id: variant.product_id,
+        variant_id: variant.id,
+        supabase_user_id: userId,
+      },
+    });
+
+    return { url: session.url };
+  });
+
+/* -------- PUBLIC: open billing portal -------- */
+
+export const createBillingPortalSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const stripe = getStripe();
+    const { userId } = context;
+
+    const { data: customer } = await supabaseAdmin
+      .from("customers")
+      .select("stripe_customer_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!customer) throw new Error("No tienes una cuenta de pago todavía.");
+
+    const session = await stripe.billingPortal.sessions.create({
+      customer: customer.stripe_customer_id,
+      return_url: `${getSiteUrl()}/cuenta`,
+    });
+    return { url: session.url };
+  });
+
+/* -------- USER: list own subscriptions -------- */
+
+export const listMySubscriptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!customer) return { subscriptions: [] };
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select("*, products(title, slug), product_variants(label, price_mxn, billing_period)")
+      .eq("customer_id", customer.id)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return { subscriptions: data ?? [] };
+  });
+
+/* -------- ADMIN helpers -------- */
+
+async function assertAdmin(supabase: typeof supabaseAdmin, userId: string) {
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (error || !data) throw new Error("Solo administradores");
+}
+
+export const adminListSubscriptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(supabaseAdmin, context.userId);
+    const { data, error } = await supabaseAdmin
+      .from("subscriptions")
+      .select("*, customers(email, user_id), products(title), product_variants(label, price_mxn, billing_period)")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return { subscriptions: data ?? [] };
+  });
+
+export const adminCancelSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({
+      subscriptionId: z.string().uuid(),
+      atPeriodEnd: z.boolean().default(true),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(supabaseAdmin, context.userId);
+    const stripe = getStripe();
+    const { data: sub, error } = await supabaseAdmin
+      .from("subscriptions")
+      .select("stripe_subscription_id")
+      .eq("id", data.subscriptionId)
+      .single();
+    if (error || !sub) throw new Error("Suscripción no encontrada");
+
+    if (data.atPeriodEnd) {
+      await stripe.subscriptions.update(sub.stripe_subscription_id, {
+        cancel_at_period_end: true,
+      });
+    } else {
+      await stripe.subscriptions.cancel(sub.stripe_subscription_id);
+    }
+    return { ok: true };
+  });
+
+export const adminUpdateSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({
+      subscriptionId: z.string().uuid(),
+      newVariantId: z.string().uuid(),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(supabaseAdmin, context.userId);
+    const stripe = getStripe();
+    const { data: sub } = await supabaseAdmin
+      .from("subscriptions")
+      .select("stripe_subscription_id")
+      .eq("id", data.subscriptionId)
+      .single();
+    const { data: variant } = await supabaseAdmin
+      .from("product_variants")
+      .select("stripe_price_id")
+      .eq("id", data.newVariantId)
+      .single();
+    if (!sub || !variant?.stripe_price_id) throw new Error("Datos faltantes");
+
+    const stripeSub = await stripe.subscriptions.retrieve(sub.stripe_subscription_id);
+    await stripe.subscriptions.update(sub.stripe_subscription_id, {
+      items: [{ id: stripeSub.items.data[0].id, price: variant.stripe_price_id }],
+      proration_behavior: "create_prorations",
+    });
+    return { ok: true };
+  });
+
+export const adminGrantSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({
+      userEmail: z.string().email(),
+      variantId: z.string().uuid(),
+      trialDays: z.number().int().min(1).max(365).default(30),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(supabaseAdmin, context.userId);
+    const stripe = getStripe();
+
+    const { data: variant } = await supabaseAdmin
+      .from("product_variants")
+      .select("stripe_price_id, product_id")
+      .eq("id", data.variantId)
+      .single();
+    if (!variant?.stripe_price_id) throw new Error("Variante sin stripe_price_id");
+
+    // Find or create customer by email
+    let customerRow = null;
+    const { data: existing } = await supabaseAdmin
+      .from("customers")
+      .select("*")
+      .eq("email", data.userEmail)
+      .maybeSingle();
+    customerRow = existing;
+
+    if (!customerRow) {
+      const stripeCustomer = await stripe.customers.create({ email: data.userEmail });
+      const { data: created } = await supabaseAdmin
+        .from("customers")
+        .insert({ email: data.userEmail, stripe_customer_id: stripeCustomer.id })
+        .select("*")
+        .single();
+      customerRow = created;
+    }
+    if (!customerRow) throw new Error("No se pudo crear cliente");
+
+    await stripe.subscriptions.create({
+      customer: customerRow.stripe_customer_id,
+      items: [{ price: variant.stripe_price_id }],
+      trial_period_days: data.trialDays,
+      metadata: { granted_by: context.userId, supabase_product_id: variant.product_id },
+    });
+    return { ok: true };
+  });
+
+/* -------- ADMIN: sync product/variant to Stripe -------- */
+
+export const syncVariantToStripe = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ variantId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(supabaseAdmin, context.userId);
+    const stripe = getStripe();
+
+    const { data: variant } = await supabaseAdmin
+      .from("product_variants")
+      .select("*, products(*)")
+      .eq("id", data.variantId)
+      .single();
+    if (!variant || !variant.products) throw new Error("Variante no encontrada");
+
+    const product = variant.products as { id: string; title: string; description: string | null; stripe_product_id: string | null };
+
+    // Ensure product in Stripe
+    let stripeProductId = product.stripe_product_id;
+    if (!stripeProductId) {
+      const sp = await stripe.products.create({
+        name: product.title,
+        description: product.description ?? undefined,
+        metadata: { supabase_product_id: product.id },
+      });
+      stripeProductId = sp.id;
+      await supabaseAdmin
+        .from("products")
+        .update({ stripe_product_id: stripeProductId })
+        .eq("id", product.id);
+    }
+
+    if (variant.price_mxn == null) throw new Error("Variante sin precio");
+
+    const period = BillingPeriodEnum.parse(variant.billing_period);
+    const recurring =
+      period === "monthly"
+        ? { interval: "month" as const }
+        : period === "annual"
+          ? { interval: "year" as const }
+          : undefined;
+
+    const sp = await stripe.prices.create({
+      product: stripeProductId,
+      unit_amount: variant.price_mxn * 100,
+      currency: "mxn",
+      recurring,
+      metadata: { supabase_variant_id: variant.id },
+    });
+
+    await supabaseAdmin
+      .from("product_variants")
+      .update({ stripe_price_id: sp.id })
+      .eq("id", variant.id);
+
+    return { stripe_price_id: sp.id, stripe_product_id: stripeProductId };
+  });
