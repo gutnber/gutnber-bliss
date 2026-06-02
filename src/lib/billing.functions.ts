@@ -25,19 +25,39 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       .eq("id", data.variantId)
       .single();
     if (error || !variant) throw new Error("Variante no encontrada");
-    if (!variant.stripe_price_id) {
-      throw new Error("Esta variante no está sincronizada con Stripe. Configura stripe_price_id en /admin/catalog.");
-    }
-
     const customer = await ensureCustomer(userId, email);
     const period = BillingPeriodEnum.parse(variant.billing_period);
+    if (period === "free" || period === "quote") {
+      throw new Error("Este servicio no tiene checkout directo.");
+    }
     const mode: "subscription" | "payment" = period === "one_time" ? "payment" : "subscription";
+    const product = variant.products as { title?: string; description?: string | null } | null;
+    const lineItem = variant.stripe_price_id
+      ? { price: variant.stripe_price_id, quantity: 1 }
+      : {
+          price_data: {
+            currency: "mxn",
+            product_data: {
+              name: product?.title ?? "Servicio Gutnber",
+              description: product?.description ?? undefined,
+              metadata: { product_id: variant.product_id },
+            },
+            unit_amount: (variant.price_mxn ?? 0) * 100,
+            recurring:
+              period === "monthly"
+                ? { interval: "month" as const }
+                : period === "annual"
+                  ? { interval: "year" as const }
+                  : undefined,
+          },
+          quantity: 1,
+        };
 
     const siteUrl = getSiteUrl();
     const session = await stripe.checkout.sessions.create({
       mode,
       customer: customer.stripe_customer_id,
-      line_items: [{ price: variant.stripe_price_id, quantity: 1 }],
+      line_items: [lineItem],
       success_url: `${siteUrl}/cuenta?status=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/precios?status=cancelled`,
       allow_promotion_codes: true,
