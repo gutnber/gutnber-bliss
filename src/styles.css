@@ -215,7 +215,7 @@
 }
 .shine-text {
   --shine-base: var(--foreground);
-  --shine-hi: oklch(0.95 0.28 145);
+  --shine-hi: oklch(0.78 0.19 45);
   background-image: linear-gradient(
     100deg,
     var(--shine-base) 0%,
