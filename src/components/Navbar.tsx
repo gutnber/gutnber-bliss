@@ -33,9 +33,6 @@ export function Navbar() {
           to="/"
           className="group flex items-center"
           aria-label="Gutnber — inicio"
-          onClick={() => {
-            requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "auto" }));
-          }}
         >
           <BraceMark className="h-8 w-8 transition-transform duration-500 group-hover:scale-105" />
         </Link>
