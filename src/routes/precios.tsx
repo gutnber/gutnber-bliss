@@ -42,6 +42,30 @@ function formatPrice(p: ProductFull) {
   return { price, period };
 }
 
+function isInsideFrame() {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+function openCheckoutUrl(url: string, onBlocked: (url: string) => void) {
+  if (isInsideFrame()) {
+    const checkoutWindow = window.open(url, "_blank");
+    if (checkoutWindow) {
+      checkoutWindow.opener = null;
+      return true;
+    }
+    onBlocked(url);
+    toast.info("Stripe debe abrirse fuera del preview. Usa el enlace para continuar.");
+    return false;
+  }
+
+  window.location.assign(url);
+  return true;
+}
+
 function PreciosPage() {
   const { isAdmin, user } = useAuth();
   const checkout = useServerFn(createCheckoutSession);
@@ -49,12 +73,13 @@ function PreciosPage() {
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [guestPlan, setGuestPlan] = useState<ProductFull | null>(null);
   const [guestEmail, setGuestEmail] = useState("");
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
   const startCheckout = async (variantId: string, planId: string) => {
     setLoadingId(planId);
     try {
       const { url } = await checkout({ data: { variantId } });
-      if (url) window.location.href = url;
+      if (url) openCheckoutUrl(url, setCheckoutUrl);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -81,12 +106,17 @@ function PreciosPage() {
       toast.error("Ingresa un correo válido");
       return;
     }
+    setCheckoutUrl(null);
     setLoadingId(guestPlan.id);
     try {
       const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url) window.location.href = url;
+      if (url && openCheckoutUrl(url, setCheckoutUrl)) {
+        setGuestPlan(null);
+        setGuestEmail("");
+      }
     } catch (e) {
       toast.error((e as Error).message);
+    } finally {
       setLoadingId(null);
     }
   };
@@ -197,7 +227,7 @@ function PreciosPage() {
         </FadeIn>
       )}
 
-      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open) { setGuestPlan(null); setGuestEmail(""); } }}>
+      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open) { setGuestPlan(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Continuar con tu compra</DialogTitle>
@@ -216,6 +246,16 @@ function PreciosPage() {
               autoFocus
               onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
             />
+            {checkoutUrl && (
+              <a
+                href={checkoutUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex text-sm font-medium text-primary underline underline-offset-4"
+              >
+                Abrir Stripe en una pestaña nueva
+              </a>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
