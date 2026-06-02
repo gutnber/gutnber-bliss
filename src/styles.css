@@ -256,8 +256,8 @@
 .hero-outline {
   color: var(--foreground);
   -webkit-text-fill-color: var(--foreground);
-  -webkit-text-stroke: 0.5px oklch(0.85 0.22 145);
-  text-stroke: 0.5px oklch(0.85 0.22 145);
+  -webkit-text-stroke: 0.25px oklch(0.85 0.22 145);
+  text-stroke: 0.25px oklch(0.85 0.22 145);
   paint-order: stroke fill;
   animation: orbit-shine 4s linear infinite;
 }
@@ -266,8 +266,8 @@
 }
 @media (min-width: 768px) {
   .hero-outline {
-    -webkit-text-stroke-width: 0.6px;
-    text-stroke-width: 0.6px;
+    -webkit-text-stroke-width: 0.3px;
+    text-stroke-width: 0.3px;
   }
 }
 
