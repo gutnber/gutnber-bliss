@@ -166,6 +166,16 @@ function ServiciosPage() {
                   ))}
                 </ul>
               </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button asChild size="sm">
+                  <Link to="/precios">
+                    Ver planes y comprar <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/contacto">Cotización a medida</Link>
+                </Button>
+              </div>
             </div>
           </FadeIn>
         ))}
