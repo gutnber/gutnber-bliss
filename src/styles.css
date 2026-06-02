@@ -241,41 +241,33 @@
   animation: letter-rise 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
 }
 
-/* Hero: keeps solid fill + adds a thin shining outline with heartbeat pulse */
-@keyframes outline-heartbeat {
-  0%, 20%, 100% {
-    -webkit-text-stroke-color: var(--foreground);
-    text-shadow: none;
-  }
-  6% {
-    -webkit-text-stroke-color: oklch(0.95 0.28 145);
-    text-shadow: 0 0 6px oklch(0.95 0.28 145 / 0.55);
-  }
-  12% {
-    -webkit-text-stroke-color: var(--foreground);
-    text-shadow: none;
-  }
-  16% {
-    -webkit-text-stroke-color: oklch(0.95 0.28 145);
-    text-shadow: 0 0 4px oklch(0.95 0.28 145 / 0.45);
-  }
+/* Hero: solid fill + ultra-thin outline with a green sparkle that orbits the word */
+@keyframes orbit-shine {
+  0%   { text-shadow:  3px  0   6px oklch(0.95 0.28 145 / 0.85), 4px 0 12px oklch(0.95 0.28 145 / 0.35); }
+  12%  { text-shadow:  2px -2px 6px oklch(0.95 0.28 145 / 0.85), 3px -3px 12px oklch(0.95 0.28 145 / 0.35); }
+  25%  { text-shadow:  0  -3px  6px oklch(0.95 0.28 145 / 0.9),  0 -4px 12px oklch(0.95 0.28 145 / 0.4); }
+  37%  { text-shadow: -2px -2px 6px oklch(0.95 0.28 145 / 0.85), -3px -3px 12px oklch(0.95 0.28 145 / 0.35); }
+  50%  { text-shadow: -3px  0   6px oklch(0.95 0.28 145 / 0.85), -4px 0 12px oklch(0.95 0.28 145 / 0.35); }
+  62%  { text-shadow: -2px  2px 6px oklch(0.95 0.28 145 / 0.85), -3px 3px 12px oklch(0.95 0.28 145 / 0.35); }
+  75%  { text-shadow:  0   3px  6px oklch(0.95 0.28 145 / 0.9),  0 4px 12px oklch(0.95 0.28 145 / 0.4); }
+  87%  { text-shadow:  2px  2px 6px oklch(0.95 0.28 145 / 0.85), 3px 3px 12px oklch(0.95 0.28 145 / 0.35); }
+  100% { text-shadow:  3px  0   6px oklch(0.95 0.28 145 / 0.85), 4px 0 12px oklch(0.95 0.28 145 / 0.35); }
 }
 .hero-outline {
   color: var(--foreground);
   -webkit-text-fill-color: var(--foreground);
-  -webkit-text-stroke: 1px var(--foreground);
-  text-stroke: 1px var(--foreground);
+  -webkit-text-stroke: 0.5px oklch(0.85 0.22 145);
+  text-stroke: 0.5px oklch(0.85 0.22 145);
   paint-order: stroke fill;
-  animation: outline-heartbeat 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: orbit-shine 4s linear infinite;
 }
 .hero-outline > span {
   -webkit-text-stroke: inherit;
 }
 @media (min-width: 768px) {
-  .hero-outline,
-  .hero-outline > span {
-    -webkit-text-stroke-width: 1.25px;
-    text-stroke-width: 1.25px;
+  .hero-outline {
+    -webkit-text-stroke-width: 0.6px;
+    text-stroke-width: 0.6px;
   }
 }
 
