@@ -30,6 +30,9 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     if (period === "free" || period === "quote") {
       throw new Error("Este servicio no tiene checkout directo.");
     }
+    if (!variant.stripe_price_id && (!variant.price_mxn || variant.price_mxn <= 0)) {
+      throw new Error("Este servicio no tiene precio configurado para checkout.");
+    }
     const mode: "subscription" | "payment" = period === "one_time" ? "payment" : "subscription";
     const product = variant.products as { title?: string; description?: string | null } | null;
     const lineItem = variant.stripe_price_id
