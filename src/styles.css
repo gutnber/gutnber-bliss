@@ -43,7 +43,7 @@
 
   --paper: oklch(0.965 0.008 80);
   --ink: oklch(0.18 0.01 80);
-  --marker: oklch(0.18 0.01 80);     /* mono: solid ink block */
+  --marker: oklch(0.68 0.19 45);     /* warm orange marker */
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -215,7 +215,7 @@
 }
 .shine-text {
   --shine-base: var(--foreground);
-  --shine-hi: oklch(0.95 0.28 145);
+  --shine-hi: oklch(0.78 0.19 45);
   background-image: linear-gradient(
     100deg,
     var(--shine-base) 0%,
@@ -259,8 +259,8 @@
   transition: -webkit-text-stroke-color 0.2s ease, text-stroke-color 0.2s ease;
 }
 .hero-outline > span:hover {
-  -webkit-text-stroke-color: oklch(0.78 0.22 145);
-  text-stroke-color: oklch(0.78 0.22 145);
+  -webkit-text-stroke-color: oklch(0.68 0.19 45);
+  text-stroke-color: oklch(0.68 0.19 45);
 }
 @media (min-width: 768px) {
   .hero-outline {
