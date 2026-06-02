@@ -1,11 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Database } from "@/integrations/supabase/types";
 import { getStripe, getSiteUrl } from "./stripe.server";
-import { ensureCustomer, assertAdmin } from "./billing.server";
+import { assertAdmin } from "./billing.server";
 
 const BillingPeriodEnum = z.enum(["monthly", "annual", "one_time", "free", "quote"]);
+
+let _publicSupabase: ReturnType<typeof createClient<Database>> | undefined;
+
+function getPublicSupabase() {
+  if (_publicSupabase) return _publicSupabase;
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) {
+    const missing = [
+      ...(!url ? ["SUPABASE_URL"] : []),
+      ...(!key ? ["SUPABASE_PUBLISHABLE_KEY"] : []),
+    ];
+    throw new Error(`Falta configuración pública de Supabase: ${missing.join(", ")}`);
+  }
+  _publicSupabase = createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+  });
+  return _publicSupabase;
+}
 
 /* -------- PUBLIC: Checkout for a variant -------- */
 
@@ -19,13 +40,12 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     const { userId, claims } = context;
     const email = (claims as { email?: string }).email ?? "";
 
-    const { data: variant, error } = await supabaseAdmin
+    const { data: variant, error } = await context.supabase
       .from("product_variants")
       .select("*, products(*)")
       .eq("id", data.variantId)
       .single();
     if (error || !variant) throw new Error("Variante no encontrada");
-    const customer = await ensureCustomer(userId, email);
     const period = BillingPeriodEnum.parse(variant.billing_period);
     if (period === "free" || period === "quote") {
       throw new Error("Este servicio no tiene checkout directo.");
@@ -57,9 +77,22 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         };
 
     const siteUrl = getSiteUrl();
+    const { data: existingCustomer } = await context.supabase
+      .from("customers")
+      .select("stripe_customer_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+
     const session = await stripe.checkout.sessions.create({
       mode,
-      customer: customer.stripe_customer_id,
+      ...(existingCustomer?.stripe_customer_id
+        ? { customer: existingCustomer.stripe_customer_id }
+        : email
+          ? { customer_email: email }
+          : {}),
+      ...(mode === "payment" && !existingCustomer?.stripe_customer_id
+        ? { customer_creation: "always" as const }
+        : {}),
       line_items: [lineItem],
       success_url: `${siteUrl}/cuenta?status=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/precios?status=cancelled`,
@@ -85,9 +118,10 @@ export const createGuestCheckoutSession = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const stripe = getStripe();
+    const supabase = getPublicSupabase();
     const email = data.email.toLowerCase();
 
-    const { data: variant, error } = await supabaseAdmin
+    const { data: variant, error } = await supabase
       .from("product_variants")
       .select("*, products(*)")
       .eq("id", data.variantId)
@@ -100,25 +134,6 @@ export const createGuestCheckoutSession = createServerFn({ method: "POST" })
     }
     if (!variant.stripe_price_id && (!variant.price_mxn || variant.price_mxn <= 0)) {
       throw new Error("Este servicio no tiene precio configurado para checkout.");
-    }
-
-    // Find existing customer by email (could be authed user from previous purchase, or prior guest)
-    const { data: existingCustomer } = await supabaseAdmin
-      .from("customers")
-      .select("*")
-      .ilike("email", email)
-      .maybeSingle();
-
-    let stripeCustomerId: string;
-    if (existingCustomer) {
-      stripeCustomerId = existingCustomer.stripe_customer_id;
-    } else {
-      const sc = await stripe.customers.create({ email });
-      stripeCustomerId = sc.id;
-      const { error: insErr } = await supabaseAdmin
-        .from("customers")
-        .insert({ email, stripe_customer_id: stripeCustomerId, user_id: null });
-      if (insErr) throw new Error(insErr.message);
     }
 
     const mode: "subscription" | "payment" = period === "one_time" ? "payment" : "subscription";
@@ -147,7 +162,8 @@ export const createGuestCheckoutSession = createServerFn({ method: "POST" })
     const siteUrl = getSiteUrl();
     const session = await stripe.checkout.sessions.create({
       mode,
-      customer: stripeCustomerId,
+      customer_email: email,
+      ...(mode === "payment" ? { customer_creation: "always" as const } : {}),
       line_items: [lineItem],
       success_url: `${siteUrl}/cuenta?status=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/precios?status=cancelled`,
