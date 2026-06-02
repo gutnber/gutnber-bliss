@@ -20,6 +20,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as AdminSubscriptionsRouteImport } from './routes/admin.subscriptions'
 import { Route as AdminSectionsRouteImport } from './routes/admin.sections'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as AdminCatalogRouteImport } from './routes/admin.catalog'
@@ -81,6 +82,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSubscriptionsRoute = AdminSubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSectionsRoute = AdminSectionsRouteImport.update({
   id: '/sections',
   path: '/sections',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/admin/catalog': typeof AdminCatalogRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/admin/sections': typeof AdminSectionsRoute
+  '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/api/chat': typeof ApiChatRoute
   '/admin/': typeof AdminIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/admin/catalog': typeof AdminCatalogRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/admin/sections': typeof AdminSectionsRoute
+  '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/api/chat': typeof ApiChatRoute
   '/admin': typeof AdminIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/admin/catalog': typeof AdminCatalogRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/admin/sections': typeof AdminSectionsRoute
+  '/admin/subscriptions': typeof AdminSubscriptionsRoute
   '/api/chat': typeof ApiChatRoute
   '/admin/': typeof AdminIndexRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/admin/catalog'
     | '/admin/leads'
     | '/admin/sections'
+    | '/admin/subscriptions'
     | '/api/chat'
     | '/admin/'
     | '/api/public/stripe-webhook'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/admin/catalog'
     | '/admin/leads'
     | '/admin/sections'
+    | '/admin/subscriptions'
     | '/api/chat'
     | '/admin'
     | '/api/public/stripe-webhook'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/admin/catalog'
     | '/admin/leads'
     | '/admin/sections'
+    | '/admin/subscriptions'
     | '/api/chat'
     | '/admin/'
     | '/api/public/stripe-webhook'
@@ -310,6 +322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/subscriptions': {
+      id: '/admin/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AdminSubscriptionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/sections': {
       id: '/admin/sections'
       path: '/sections'
@@ -353,6 +372,7 @@ interface AdminRouteChildren {
   AdminCatalogRoute: typeof AdminCatalogRoute
   AdminLeadsRoute: typeof AdminLeadsRoute
   AdminSectionsRoute: typeof AdminSectionsRoute
+  AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -361,6 +381,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCatalogRoute: AdminCatalogRoute,
   AdminLeadsRoute: AdminLeadsRoute,
   AdminSectionsRoute: AdminSectionsRoute,
+  AdminSubscriptionsRoute: AdminSubscriptionsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 

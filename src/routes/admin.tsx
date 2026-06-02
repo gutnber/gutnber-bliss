@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Loader2, Inbox, Package, LayoutTemplate, Sparkles, LayoutDashboard, ExternalLink } from "lucide-react";
+import { Loader2, Inbox, Package, LayoutTemplate, Sparkles, LayoutDashboard, ExternalLink, CreditCard } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -18,6 +18,7 @@ const nav: Array<{ to: string; label: string; icon: typeof Inbox; exact?: boolea
   { to: "/admin", label: "Resumen", icon: LayoutDashboard, exact: true },
   { to: "/admin/leads", label: "Contactos", icon: Inbox },
   { to: "/admin/catalog", label: "Catálogo", icon: Package },
+  { to: "/admin/subscriptions", label: "Suscripciones", icon: CreditCard },
   { to: "/admin/sections", label: "Secciones", icon: LayoutTemplate },
   { to: "/admin/blocks", label: "Bloques", icon: Sparkles },
 ];
