@@ -52,7 +52,7 @@ function isInsideFrame() {
 
 function prepareCheckoutWindow() {
   if (!isInsideFrame()) return null;
-  const checkoutWindow = window.open("about:blank", "_blank", "noopener,noreferrer");
+  const checkoutWindow = window.open("about:blank", "_blank");
   if (checkoutWindow) checkoutWindow.opener = null;
   return checkoutWindow;
 }
