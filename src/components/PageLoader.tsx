@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import markAsset from "@/assets/gutnber-mark.svg.asset.json";
+import { BraceMark } from "@/components/BraceMark";
 
 /**
  * Full-screen intro loader using the Gutnber mark.
