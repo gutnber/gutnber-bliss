@@ -209,6 +209,9 @@ function CursosPage() {
             const v = defaultVariant(c);
             const isPaid = !!v && v.billing_period !== "free" && v.billing_period !== "quote" && (v.price_mxn ?? 0) > 0;
             const isQuote = v?.billing_period === "quote";
+            const upcoming = sessionsByProduct[c.id] ?? [];
+            const nextSession = upcoming[0];
+            const hasSessions = upcoming.length > 0;
             return (
               <FadeIn key={c.id} delay={i * 0.08}>
                 <div className="flex h-full flex-col rounded-2xl border border-border/50 bg-card p-6 transition hover:border-primary/30 hover:shadow-md">
@@ -221,6 +224,15 @@ function CursosPage() {
                   {c.subtitle && <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{c.subtitle}</p>}
                   {c.description && <p className="mt-3 text-sm text-muted-foreground">{c.description}</p>}
                   <div className="mt-4 text-2xl font-extrabold text-foreground">{priceLabel(c)}</div>
+
+                  {nextSession && (
+                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+                      <CalendarDays className="h-3.5 w-3.5 text-primary" />
+                      <span className="font-semibold uppercase tracking-wider text-primary">Próxima sesión:</span>
+                      <span className="text-foreground">{formatSessionDate(nextSession.starts_at)}</span>
+                    </div>
+                  )}
+
                   {c.features.length > 0 && (
                     <ul className="mt-4 flex-1 space-y-2 text-sm text-muted-foreground">
                       {c.features.slice(0, 5).map((f) => (
@@ -228,7 +240,11 @@ function CursosPage() {
                       ))}
                     </ul>
                   )}
-                  {isPaid ? (
+                  {hasSessions ? (
+                    <Button onClick={() => openRegister(c)} className="mt-6 w-full">
+                      {isPaid ? "Registrarme" : "Registrarme gratis"} <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  ) : isPaid ? (
                     <Button
                       onClick={() => handleBuy(c)}
                       disabled={loadingId === c.id}
