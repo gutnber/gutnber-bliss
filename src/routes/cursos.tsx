@@ -134,6 +134,45 @@ function CursosPage() {
     }
   };
 
+  const openRegister = (course: ProductFull) => {
+    const upcoming = sessionsByProduct[course.id] ?? [];
+    if (upcoming.length === 0) return;
+    setRegisterCourse(course);
+    setRegisterSessionId(upcoming[0].id);
+    setRegName(user?.user_metadata?.display_name ?? "");
+    setRegEmail(user?.email ?? "");
+    setRegPhone("");
+    setRegisteredInfo(null);
+  };
+
+  const closeRegister = () => {
+    setRegisterCourse(null);
+    setRegisterSessionId("");
+    setRegName("");
+    setRegEmail("");
+    setRegPhone("");
+    setRegisteredInfo(null);
+  };
+
+  const submitRegister = async () => {
+    if (!registerSessionId) return;
+    const name = regName.trim();
+    const email = regEmail.trim();
+    if (name.length < 1) { toast.error("Ingresa tu nombre"); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error("Ingresa un correo válido"); return; }
+    setRegistering(true);
+    try {
+      const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
+      setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
+      toast.success("¡Registro confirmado! Revisa tu correo.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setRegistering(false);
+    }
+  };
+
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <FadeIn>
