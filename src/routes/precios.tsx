@@ -208,45 +208,50 @@ function PreciosPage() {
         </FadeIn>
       )}
 
-      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open) { setGuestPlan(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
+      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open && !redirecting) { setGuestPlan(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Continuar con tu compra</DialogTitle>
+            <DialogTitle>{redirecting ? "Redirigiendo a Stripe…" : "Continuar con tu compra"}</DialogTitle>
             <DialogDescription>
-              Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta.
+              {redirecting
+                ? "Te estamos llevando a la pasarela segura de Stripe para completar el pago."
+                : "Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="guest-email">Correo electrónico</Label>
-            <Input
-              id="guest-email"
-              type="email"
-              placeholder="tu@correo.com"
-              value={guestEmail}
-              onChange={(e) => setGuestEmail(e.target.value)}
-              autoFocus
-              onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
-            />
-            {checkoutUrl && (
-              <a
-                href={checkoutUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex text-sm font-medium text-primary underline underline-offset-4"
-              >
-                Abrir Stripe en una pestaña nueva
-              </a>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
-              Cancelar
-            </Button>
-            <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
-              {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Ir a pagar
-            </Button>
-          </DialogFooter>
+          {redirecting ? (
+            <div className="flex flex-col items-center gap-3 py-4">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              {checkoutUrl && (
+                <a href={checkoutUrl} className="text-sm font-medium text-primary underline underline-offset-4">
+                  Si no se abre automáticamente, haz clic aquí
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="guest-email">Correo electrónico</Label>
+              <Input
+                id="guest-email"
+                type="email"
+                placeholder="tu@correo.com"
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                autoFocus
+                onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
+              />
+            </div>
+          )}
+          {!redirecting && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
+                Cancelar
+              </Button>
+              <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
+                {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Ir a pagar
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </div>
