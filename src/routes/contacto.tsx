@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Mail, Phone, MapPin, MessageCircle, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FadeIn } from "@/components/FadeIn";
-import { supabase } from "@/integrations/supabase/client";
+import { submitContactLead } from "@/lib/contact.functions";
 
 export const Route = createFileRoute("/contacto")({
   head: () => ({
