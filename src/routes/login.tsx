@@ -11,6 +11,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { FadeIn } from "@/components/FadeIn";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Iniciar sesión — Gutnber" },
@@ -24,13 +27,15 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { user, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
+  const { redirect: redirectTo } = Route.useSearch();
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
-      navigate({ to: isAdmin ? "/admin" : "/", replace: true });
+      const dest = redirectTo && redirectTo.startsWith("/") ? redirectTo : (isAdmin ? "/admin" : "/");
+      navigate({ to: dest, replace: true });
     }
-  }, [user, isAdmin, loading, navigate]);
+  }, [user, isAdmin, loading, navigate, redirectTo]);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
