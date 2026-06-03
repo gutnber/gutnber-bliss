@@ -192,6 +192,7 @@ function PreciosPage() {
           </div>
         </FadeIn>
       )}
+    </div>
   );
 }
 
