@@ -12,11 +12,33 @@ export interface Product {
   subtitle: string | null;
   description: string | null;
   badge_text: string | null;
-  content_url: string | null;
   access_level: string | null;
   is_featured: boolean;
   is_visible: boolean;
   sort_order: number;
+}
+
+// Admin-only: content URL lives in a separate table protected by RLS.
+export async function getProductContentUrl(productId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("product_content")
+    .select("content_url")
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.content_url ?? null;
+}
+
+export async function setProductContentUrl(productId: string, contentUrl: string | null) {
+  if (contentUrl === null || contentUrl.trim() === "") {
+    const { error } = await supabase.from("product_content").delete().eq("product_id", productId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase
+    .from("product_content")
+    .upsert({ product_id: productId, content_url: contentUrl.trim() }, { onConflict: "product_id" });
+  if (error) throw error;
 }
 
 export interface ProductVariant {
