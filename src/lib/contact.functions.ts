@@ -9,7 +9,8 @@ const ContactInput = z.object({
   interested_in: z.string().trim().max(100).optional().nullable(),
 });
 
-const NOTIFY_TO = "ayuda@gutnber.com";
+const DEFAULT_NOTIFY_TO = "ayuda@gutnber.com";
+const TEST_MODE_FALLBACK_TO = "henrygutierrezbaja@gmail.com";
 
 async function sendNotification(lead: z.infer<typeof ContactInput>) {
   const lovableKey = process.env.LOVABLE_API_KEY;
@@ -19,6 +20,7 @@ async function sendNotification(lead: z.infer<typeof ContactInput>) {
     return;
   }
   const from = process.env.RESEND_FROM_EMAIL ?? "Gutnber <onboarding@resend.dev>";
+  const to = process.env.CONTACT_NOTIFY_TO ?? DEFAULT_NOTIFY_TO;
   const subject = `Nuevo contacto: ${lead.name}`;
   const rows: Array<[string, string]> = [
     ["Nombre", lead.name],
@@ -47,25 +49,44 @@ async function sendNotification(lead: z.infer<typeof ContactInput>) {
     .map(([k, v]) => `${k}: ${v}`)
     .join("\n")}\n\nMensaje:\n${lead.message}`;
 
-  const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${lovableKey}`,
-      "X-Connection-Api-Key": resendKey,
-    },
-    body: JSON.stringify({
-      from,
-      to: [NOTIFY_TO],
-      reply_to: lead.email,
-      subject,
-      html,
-      text,
-    }),
-  });
+  const send = async (recipient: string) =>
+    fetch("https://connector-gateway.lovable.dev/resend/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${lovableKey}`,
+        "X-Connection-Api-Key": resendKey,
+      },
+      body: JSON.stringify({
+        from,
+        to: [recipient],
+        reply_to: lead.email,
+        subject,
+        html,
+        text,
+      }),
+    });
+
+  let res = await send(to);
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     console.error("Contact notification email failed", res.status, body);
+    // Resend test-mode: only delivers to the account owner address.
+    // Retry with the verified test recipient so the lead is not lost.
+    if (res.status === 403 && body.includes("testing emails") && to !== TEST_MODE_FALLBACK_TO) {
+      const fallback = await send(TEST_MODE_FALLBACK_TO);
+      if (!fallback.ok) {
+        console.error(
+          "Contact notification fallback also failed",
+          fallback.status,
+          await fallback.text().catch(() => ""),
+        );
+      } else {
+        console.warn(
+          `Resend in test mode — delivered contact lead to ${TEST_MODE_FALLBACK_TO} instead of ${to}. Verify gutnber.com at resend.com/domains and set RESEND_FROM_EMAIL to a verified address (e.g. "Gutnber <ayuda@gutnber.com>").`,
+        );
+      }
+    }
   }
 }
 
