@@ -50,11 +50,19 @@ function CursosPage() {
   const { isAdmin, user } = useAuth();
   const checkout = useServerFn(createCheckoutSession);
   const guestCheckout = useServerFn(createGuestCheckoutSession);
+  const register = useServerFn(registerForSession);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [guestProduct, setGuestProduct] = useState<ProductFull | null>(null);
   const [guestEmail, setGuestEmail] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
+  const [registerCourse, setRegisterCourse] = useState<ProductFull | null>(null);
+  const [registerSessionId, setRegisterSessionId] = useState<string>("");
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [registering, setRegistering] = useState(false);
+  const [registeredInfo, setRegisteredInfo] = useState<{ title: string; startsAt: string } | null>(null);
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ["public", "products", "course"],
@@ -64,6 +72,18 @@ function CursosPage() {
     queryKey: ["public", "section", "courses"],
     queryFn: async () => (await listSections()).find((s) => s.section_key === "courses") ?? null,
   });
+  const { data: sessions } = useQuery({
+    queryKey: ["public", "sessions", "upcoming"],
+    queryFn: listAllUpcomingSessions,
+  });
+
+  const sessionsByProduct = useMemo(() => {
+    const map: Record<string, CourseSession[]> = {};
+    for (const s of sessions ?? []) {
+      (map[s.product_id] ??= []).push(s);
+    }
+    return map;
+  }, [sessions]);
 
   const goToStripe = (url: string) => {
     setCheckoutUrl(url);
