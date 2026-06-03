@@ -282,6 +282,32 @@ export type Database = {
           },
         ]
       }
+      product_content: {
+        Row: {
+          content_url: string | null
+          product_id: string
+          updated_at: string
+        }
+        Insert: {
+          content_url?: string | null
+          product_id: string
+          updated_at?: string
+        }
+        Update: {
+          content_url?: string | null
+          product_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_content_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_features: {
         Row: {
           id: string
@@ -365,7 +391,6 @@ export type Database = {
         Row: {
           access_level: string | null
           badge_text: string | null
-          content_url: string | null
           created_at: string
           description: string | null
           id: string
@@ -382,7 +407,6 @@ export type Database = {
         Insert: {
           access_level?: string | null
           badge_text?: string | null
-          content_url?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -399,7 +423,6 @@ export type Database = {
         Update: {
           access_level?: string | null
           badge_text?: string | null
-          content_url?: string | null
           created_at?: string
           description?: string | null
           id?: string
