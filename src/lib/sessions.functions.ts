@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
+import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
 
 const RegisterSchema = z.object({
   sessionId: z.string().uuid(),
