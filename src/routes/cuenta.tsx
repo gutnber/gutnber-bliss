@@ -69,6 +69,12 @@ function AccountPage() {
     queryFn: () => fetchSubs(),
     enabled: hasUser === true,
   });
+  const fetchCourses = useServerFn(listMyCourseRegistrations);
+  const { data: coursesData, isLoading: coursesLoading } = useQuery({
+    queryKey: ["my-course-registrations"],
+    queryFn: () => fetchCourses(),
+    enabled: hasUser === true,
+  });
 
   if (hasUser === false && status === "success") {
     return (
