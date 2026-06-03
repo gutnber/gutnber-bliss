@@ -90,7 +90,7 @@ function BlockRow({ block, onRefresh }: { block: HomepageBlock; onRefresh: () =>
 
   return (
     <div ref={setNodeRef} style={style} className="grid items-center gap-2 rounded-2xl border border-border/60 bg-card p-3 sm:grid-cols-12">
-      <button {...attributes} {...listeners} className="cursor-grab text-muted-foreground hover:text-foreground sm:col-span-1"><GripVertical className="h-5 w-5" /></button>
+      <button {...attributes} {...listeners} aria-label="Arrastrar para reordenar" className="cursor-grab text-muted-foreground hover:text-foreground sm:col-span-1"><GripVertical className="h-5 w-5" /></button>
       <Badge variant="outline" className="sm:col-span-1 w-fit">{TYPE_LABEL[b.block_type]}</Badge>
       <div className="flex items-center gap-2 sm:col-span-2">
         <DynamicIcon name={b.icon} className="h-5 w-5" />
@@ -98,10 +98,10 @@ function BlockRow({ block, onRefresh }: { block: HomepageBlock; onRefresh: () =>
       </div>
       <Input className="sm:col-span-2" placeholder="Value (ej: +30)" value={b.value ?? ""} onChange={(e) => save({ value: e.target.value })} />
       <Input className="sm:col-span-3" placeholder="Título" value={b.title ?? ""} onChange={(e) => save({ title: e.target.value })} />
-      <button onClick={() => save({ is_visible: !b.is_visible })} className="rounded-md p-2 hover:bg-muted sm:col-span-1 justify-self-center" title={b.is_visible ? "Ocultar" : "Mostrar"}>
+      <button onClick={() => save({ is_visible: !b.is_visible })} aria-label={b.is_visible ? "Ocultar bloque" : "Mostrar bloque"} className="rounded-md p-2 hover:bg-muted sm:col-span-1 justify-self-center" title={b.is_visible ? "Ocultar" : "Mostrar"}>
         {b.is_visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground/50" />}
       </button>
-      <button onClick={async () => { if (!confirm("¿Eliminar?")) return; try { await deleteBlock(b.id); onRefresh(); } catch (e) { toast.error((e as Error).message); } }} className="text-muted-foreground hover:text-destructive sm:col-span-2 justify-self-end pr-2"><Trash2 className="h-4 w-4" /></button>
+      <button onClick={async () => { if (!confirm("¿Eliminar?")) return; try { await deleteBlock(b.id); onRefresh(); } catch (e) { toast.error((e as Error).message); } }} aria-label="Eliminar bloque" className="text-muted-foreground hover:text-destructive sm:col-span-2 justify-self-end pr-2"><Trash2 className="h-4 w-4" /></button>
     </div>
   );
 }

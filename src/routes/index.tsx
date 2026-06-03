@@ -495,7 +495,7 @@ function HeroSlider({ heroSubtitle, freeCourse }: { heroSubtitle: string | null;
                 <Brace>GUTNBER · ENSENADA · BC</Brace>
               </div>
               <div className="mt-10 flex w-full flex-col items-center gap-6 px-4">
-                <h1 className="sr-only">Gutnber</h1>
+                <h1 className="text-[11px] uppercase tracking-[0.35em] text-foreground/70">Gutnber — Estudio Digital Familiar en Ensenada</h1>
                 <BraceMark className="h-20 w-20 sm:h-24 sm:w-24" title="Gutnber" />
                 <BraceWordmark className="h-auto w-[min(845px,58%)]" title="Gutnber" />
               </div>
@@ -575,7 +575,7 @@ function HeroSlider({ heroSubtitle, freeCourse }: { heroSubtitle: string | null;
               <button
                 key={s}
                 onClick={() => { setIndex(i); setPaused(true); }}
-                aria-label={`Slide ${i + 1}`}
+                aria-label={`Ver diapositiva ${i + 1}`}
                 className={`h-2 rounded-full transition-all ${i === index ? "w-8 bg-foreground" : "w-2 bg-foreground/30 hover:bg-foreground/60"}`}
               />
             ))}

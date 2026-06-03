@@ -78,16 +78,16 @@ function SectionRow({ section, onRefresh }: { section: SiteSection; onRefresh: (
   return (
     <div ref={setNodeRef} style={style} className="rounded-2xl border border-border/60 bg-card">
       <div className="flex items-start gap-3 p-4">
-        <button {...attributes} {...listeners} className="mt-1 cursor-grab text-muted-foreground hover:text-foreground"><GripVertical className="h-5 w-5" /></button>
+        <button {...attributes} {...listeners} aria-label="Arrastrar para reordenar" className="mt-1 cursor-grab text-muted-foreground hover:text-foreground"><GripVertical className="h-5 w-5" /></button>
         <Badge variant="outline" className="mt-1 font-mono text-[10px]">{section.section_key}</Badge>
         <div className="flex-1 min-w-0">
           <div className="truncate font-semibold">{section.title || <span className="text-muted-foreground">(sin título)</span>}</div>
           {section.subtitle && <div className="truncate text-sm text-muted-foreground">{section.subtitle}</div>}
         </div>
-        <button onClick={toggleVisible} className="rounded-md p-2 hover:bg-muted" title={section.is_visible ? "Ocultar" : "Mostrar"}>
+        <button onClick={toggleVisible} aria-label={section.is_visible ? "Ocultar sección" : "Mostrar sección"} className="rounded-md p-2 hover:bg-muted" title={section.is_visible ? "Ocultar" : "Mostrar"}>
           {section.is_visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground/50" />}
         </button>
-        <button onClick={() => setEditing(!editing)} className="rounded-md p-2 hover:bg-muted">
+        <button onClick={() => setEditing(!editing)} aria-label={editing ? "Cancelar edición" : "Editar sección"} className="rounded-md p-2 hover:bg-muted">
           {editing ? <X className="h-4 w-4" /> : <Edit2 className="h-4 w-4" />}
         </button>
       </div>
