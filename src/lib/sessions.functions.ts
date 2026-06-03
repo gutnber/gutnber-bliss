@@ -53,6 +53,41 @@ export const registerForSession = createServerFn({ method: "POST" })
     });
     if (insertErr) throw new Error(insertErr.message);
 
+    // Sync to Brevo CRM (don't fail registration on CRM errors)
+    try {
+      const [firstName, ...rest] = data.name.trim().split(/\s+/);
+      const lastName = rest.join(" ");
+      const slug = product.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      const sessionDateTag = new Date(session.starts_at).toISOString().slice(0, 10);
+      await upsertBrevoContact({
+        email: data.email,
+        firstName,
+        lastName: lastName || undefined,
+        phone: data.phone && data.phone.trim() ? data.phone.trim() : null,
+        tags: [
+          "curso-registro",
+          `curso:${slug}`,
+          `sesion:${sessionDateTag}`,
+        ],
+        attributes: {
+          LAST_COURSE: product.title,
+          LAST_SESSION_AT: session.starts_at,
+        },
+      });
+      await trackBrevoEvent({
+        email: data.email,
+        eventName: "course_registration",
+        properties: {
+          course_title: product.title,
+          session_id: session.id,
+          starts_at: session.starts_at,
+          meet_url: session.meet_url,
+        },
+      });
+    } catch (e) {
+      console.error("brevo sync failed", e);
+    }
+
     // Send email (don't fail the registration if email fails)
     try {
       await sendSessionConfirmationEmail({
