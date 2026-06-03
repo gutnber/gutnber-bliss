@@ -21,6 +21,7 @@ import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api"
 import { useAuth } from "@/hooks/use-auth";
 import { createCheckoutSession } from "@/lib/billing.functions";
 import { registerForSession } from "@/lib/sessions.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/cursos")({
   head: () => ({
