@@ -1,32 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Database } from "@/integrations/supabase/types";
 import { getStripe, getSiteUrl } from "./stripe.server";
 import { assertAdmin } from "./billing.server";
 
 const BillingPeriodEnum = z.enum(["monthly", "annual", "one_time", "free", "quote"]);
 
-let _publicSupabase: ReturnType<typeof createClient<Database>> | undefined;
 
-function getPublicSupabase() {
-  if (_publicSupabase) return _publicSupabase;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    const missing = [
-      ...(!url ? ["SUPABASE_URL"] : []),
-      ...(!key ? ["SUPABASE_PUBLISHABLE_KEY"] : []),
-    ];
-    throw new Error(`Falta configuración pública de Supabase: ${missing.join(", ")}`);
-  }
-  _publicSupabase = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-  });
-  return _publicSupabase;
-}
 
 /* -------- PUBLIC: Checkout for a variant -------- */
 
