@@ -237,10 +237,10 @@ function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh
     enabled: product.type === "course",
   });
 
-  useState(() => {
+  useEffect(() => {
     if (existingContentUrl != null) setDraft((d) => ({ ...d, content_url: existingContentUrl }));
-    return undefined;
-  });
+  }, [existingContentUrl]);
+
 
   const save = async () => {
     setSaving(true);
