@@ -115,9 +115,8 @@ function CursosPage() {
 
   const openRegister = (course: ProductFull) => {
     const upcoming = sessionsByProduct[course.id] ?? [];
-    if (upcoming.length === 0) return;
     setRegisterCourse(course);
-    setRegisterSessionId(upcoming[0].id);
+    setRegisterSessionId(upcoming[0]?.id ?? "");
     setRegName(user?.user_metadata?.display_name ?? "");
     setRegEmail(user?.email ?? "");
     setRegPhone("");
