@@ -1,31 +1,33 @@
-## Problema
+## Plan: Hero slider con promo de curso gratis
 
-En `/cursos`, el botón "Acceder" de cada curso es un `<Link to="/contacto">`. No llama a Stripe — por eso al hacer clic no pasa nada relacionado al pago.
+Convertir la sección hero del home en un slider de 2 slides con auto-play cada 6s y dots para navegar manualmente.
 
-`/precios` sí tiene el flujo correcto (server fn `createCheckoutSession` / `createGuestCheckoutSession`, modal de invitado, redirección a Stripe). Hay que replicarlo en cursos.
+### Slide 1 — Gutnber (actual)
+Se mantiene exactamente como está: shader backdrop, BraceMark + BraceWordmark, subtítulo, botón "CLICK TO ENTER → /precios", contador.
 
-## Cambios
+### Slide 2 — Promo curso gratis
+Mismo lienzo (min-h-[92vh], vignette, corner labels reutilizados) con estilo coherente al branding actual:
+- Kicker: `<Brace>GUTNBER · ACADEMIA</Brace>`
+- Badge "GRATIS" tipo marker-bg
+- Título grande del curso (toma el `name` del primer producto tipo `course` con variante `free`)
+- Subtítulo corto (description del producto, truncado)
+- CTA principal `marker-bg`: "TOMAR CURSO GRATIS → /cursos"
+- Mismo halftone strip para mantener ritmo visual
+- Si no hay ningún curso gratis publicado, el slide 2 simplemente no se renderiza y el hero vuelve a ser estático
 
-Editar **solo** `src/routes/cursos.tsx`:
+### Comportamiento
+- Auto-play cada 6000ms, cambia al siguiente slide
+- Dots abajo (encima del contador) para saltar manualmente
+- Al hacer clic en un dot se pausa el auto-play (queda en manual) para no marear al usuario
+- Transición con framer-motion: fade + ligero slide horizontal (`AnimatePresence` mode="wait")
+- Respeta `prefers-reduced-motion`: si está activo, no hay auto-play ni animación de transición
 
-1. Reusar la misma lógica de checkout que `precios.tsx`:
-   - `useServerFn(createCheckoutSession)` y `useServerFn(createGuestCheckoutSession)`
-   - Estados: `loadingId`, `guestProduct`, `guestEmail`, `checkoutUrl`, `redirecting`
-   - Funciones `goToStripe`, `handleBuy`, `submitGuestCheckout`
-   - Mismo `<Dialog>` para invitados (correo + "Ir a pagar" + estado "Redirigiendo a Stripe…")
+### Implementación técnica
+- Editar solo `src/routes/index.tsx`
+- Nuevo subcomponente `HeroSlider` dentro del mismo archivo que envuelve los dos slides
+- Reutiliza el query existente `listVisibleProductsByTypes(["course"])` que ya está más abajo en la página — lo subimos antes del hero para filtrar el primer curso con `product_variants` de tipo `free`
+- Los corner labels (esquinas) quedan fijos fuera del slider para no parpadear entre slides
+- Sin cambios en base de datos, sin nuevos archivos, sin nuevas dependencias
 
-2. Reemplazar el botón actual según el tipo de variante del curso:
-   - Variante con `price_mxn > 0` y `billing_period` de pago (`monthly`, `annual`, `one_time`, etc.) → botón "Comprar curso" que dispara `handleBuy(curso)`
-   - Variante `free` → mantener `<Link to="/contacto">` o "Acceder gratis" (sin Stripe)
-   - Variante `quote` → `<Link to="/contacto">Cotizar</Link>`
-
-3. No tocar la consulta de productos ni el diseño visual de la tarjeta.
-
-## Resultado
-
-Al hacer clic en un curso de pago, si el usuario está autenticado se abre Stripe Checkout; si no, aparece el modal pidiendo el correo y luego redirige a Stripe — exactamente como en `/precios`.
-
-## Notas técnicas
-
-- El backend ya soporta cursos: `createCheckoutSession` / `createGuestCheckoutSession` reciben un `variantId` cualquiera (no distingue `plan` vs `course`). No requiere cambios en server functions ni en la base de datos.
-- Cada curso debe tener al menos una `product_variants` con `stripe_price_id` configurado en el panel admin para que el cobro funcione.
+### Archivos afectados
+- `src/routes/index.tsx`

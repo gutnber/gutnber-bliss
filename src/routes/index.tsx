@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
@@ -95,82 +95,13 @@ function Index() {
 
       {/* INTRO / HERO */}
       {visible("hero") && (
-      <section className="relative min-h-[92vh] overflow-hidden vignette">
-        <ClientOnly>
-          <ShaderBackdrop className="pointer-events-none absolute inset-0 z-0 opacity-70" />
-        </ClientOnly>
-
-
-        {/* Corner labels */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute left-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:left-8 sm:top-8">
-            <Brace>Estudio · Familiar</Brace>
-          </div>
-          <div className="absolute right-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:right-8 sm:top-8">
-            <Brace>EST · 1994</Brace>
-          </div>
-          <div className="absolute bottom-4 left-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:left-8">
-            31.8667° N, 116.5964° W
-          </div>
-          <div className="absolute bottom-4 right-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:right-8">
-            <Brace>HEADPHONES RECOMMENDED</Brace>
-          </div>
-        </div>
-
-        <div className="relative z-10 mx-auto flex min-h-[92vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-[11px] uppercase tracking-[0.35em] text-foreground/70"
-          >
-            <Brace>GUTNBER · ENSENADA · BC</Brace>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
-            className="mt-10 flex w-full flex-col items-center gap-6 px-4"
-          >
-            <h1 className="sr-only">Gutnber</h1>
-            <BraceMark className="h-20 w-20 sm:h-24 sm:w-24" title="Gutnber" />
-            <BraceWordmark className="h-auto w-[min(845px,58%)]" title="Gutnber" />
-          </motion.div>
-
-          {/* halftone strip */}
-          <div className="mt-8 h-12 w-[min(720px,90%)] halftone opacity-70" />
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="mt-10 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base"
-          >
-            <Brace>
-              {hero?.subtitle ?? "Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en familia con la disciplina de 30 años en tecnología."}
-            </Brace>
-          </motion.p>
-
-
-          <div className="mt-12 flex flex-col items-center gap-3">
-            <Link
-              to="/precios"
-              className="marker-bg inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] hover:brightness-95 transition"
-            >
-              CLICK TO ENTER <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-            <span className="text-[10px] uppercase tracking-[0.3em] text-foreground/60">
-              <Brace>VER PLANES</Brace>
-            </span>
-          </div>
-
-          <div className="mt-16 text-xs tracking-[0.3em] text-foreground/70">
-            <Counter />
-          </div>
-        </div>
-      </section>
+        <HeroSlider
+          heroSubtitle={hero?.subtitle ?? null}
+          freeCourse={courses_.find((c) => c.variants.some((v) => v.billing_period === "free")) ?? null}
+        />
       )}
+
+
 
       {/* MARQUEE — tech tags */}
       {visible("trust_bar") && (
@@ -500,5 +431,149 @@ function Index() {
       )}
     </div>
 
+  );
+}
+
+function HeroSlider({ heroSubtitle, freeCourse }: { heroSubtitle: string | null; freeCourse: import("@/lib/catalog-api").ProductFull | null }) {
+  const slides = useMemo(() => (freeCourse ? ["gutnber", "course"] as const : ["gutnber"] as const), [freeCourse]);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reducedMotion = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+
+  useEffect(() => {
+    if (slides.length < 2 || paused || reducedMotion) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % slides.length), 6000);
+    return () => clearInterval(id);
+  }, [slides.length, paused, reducedMotion]);
+
+  const active = slides[index] ?? "gutnber";
+
+  return (
+    <section className="relative min-h-[92vh] overflow-hidden vignette">
+      <ClientOnly>
+        <ShaderBackdrop className="pointer-events-none absolute inset-0 z-0 opacity-70" />
+      </ClientOnly>
+
+      <div className="pointer-events-none absolute inset-0 z-10">
+        <div className="absolute left-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:left-8 sm:top-8">
+          <Brace>Estudio · Familiar</Brace>
+        </div>
+        <div className="absolute right-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:right-8 sm:top-8">
+          <Brace>EST · 1994</Brace>
+        </div>
+        <div className="absolute bottom-4 left-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:left-8">
+          31.8667° N, 116.5964° W
+        </div>
+        <div className="absolute bottom-4 right-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:right-8">
+          <Brace>HEADPHONES RECOMMENDED</Brace>
+        </div>
+      </div>
+
+      <div className="relative z-10 mx-auto flex min-h-[92vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
+        <AnimatePresence mode="wait">
+          {active === "gutnber" ? (
+            <motion.div
+              key="gutnber"
+              initial={reducedMotion ? false : { opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, x: -20 }}
+              transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+              className="flex w-full flex-col items-center"
+            >
+              <div className="text-[11px] uppercase tracking-[0.35em] text-foreground/70">
+                <Brace>GUTNBER · ENSENADA · BC</Brace>
+              </div>
+              <div className="mt-10 flex w-full flex-col items-center gap-6 px-4">
+                <h1 className="sr-only">Gutnber</h1>
+                <BraceMark className="h-20 w-20 sm:h-24 sm:w-24" title="Gutnber" />
+                <BraceWordmark className="h-auto w-[min(845px,58%)]" title="Gutnber" />
+              </div>
+              <div className="mt-8 h-12 w-[min(720px,90%)] halftone opacity-70" />
+              <p className="mt-10 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base">
+                <Brace>
+                  {heroSubtitle ?? "Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en familia con la disciplina de 30 años en tecnología."}
+                </Brace>
+              </p>
+              <div className="mt-12 flex flex-col items-center gap-3">
+                <Link
+                  to="/precios"
+                  className="marker-bg inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] hover:brightness-95 transition"
+                >
+                  CLICK TO ENTER <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+                <span className="text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+                  <Brace>VER PLANES</Brace>
+                </span>
+              </div>
+              <div className="mt-16 text-xs tracking-[0.3em] text-foreground/70">
+                <Counter />
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="course"
+              initial={reducedMotion ? false : { opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, x: -20 }}
+              transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+              className="flex w-full flex-col items-center"
+            >
+              <div className="text-[11px] uppercase tracking-[0.35em] text-foreground/70">
+                <Brace>GUTNBER · ACADEMIA</Brace>
+              </div>
+              <div className="mt-6">
+                <span className="marker-bg px-3 py-1 text-xs font-bold uppercase tracking-[0.3em]">
+                  GRATIS
+                </span>
+              </div>
+              <h2 className="mt-8 max-w-3xl text-[clamp(2.5rem,6vw,5rem)] font-bold leading-[1.05] tracking-tight">
+                <Brace>{freeCourse?.title}</Brace>
+              </h2>
+              {freeCourse?.subtitle && (
+                <p className="mt-6 max-w-2xl text-sm uppercase tracking-[0.2em] text-foreground/70 sm:text-base">
+                  {freeCourse.subtitle}
+                </p>
+              )}
+              <div className="mt-8 h-12 w-[min(720px,90%)] halftone opacity-70" />
+              {freeCourse?.description && (
+                <p className="mt-8 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base line-clamp-3">
+                  <Brace>{freeCourse.description}</Brace>
+                </p>
+              )}
+              <div className="mt-12 flex flex-col items-center gap-3">
+                <Link
+                  to="/cursos"
+                  className="marker-bg inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] hover:brightness-95 transition"
+                >
+                  TOMAR CURSO GRATIS <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+                <span className="text-[10px] uppercase tracking-[0.3em] text-foreground/60">
+                  <Brace>SIN COSTO · ACCESO INMEDIATO</Brace>
+                </span>
+              </div>
+              <div className="mt-16 text-xs tracking-[0.3em] text-foreground/70">
+                <Counter />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {slides.length > 1 && (
+          <div className="absolute bottom-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3">
+            {slides.map((s, i) => (
+              <button
+                key={s}
+                onClick={() => { setIndex(i); setPaused(true); }}
+                aria-label={`Slide ${i + 1}`}
+                className={`h-2 rounded-full transition-all ${i === index ? "w-8 bg-foreground" : "w-2 bg-foreground/30 hover:bg-foreground/60"}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
