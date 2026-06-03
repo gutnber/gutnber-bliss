@@ -95,82 +95,9 @@ function Index() {
 
       {/* INTRO / HERO */}
       {visible("hero") && (
-      <section className="relative min-h-[92vh] overflow-hidden vignette">
-        <ClientOnly>
-          <ShaderBackdrop className="pointer-events-none absolute inset-0 z-0 opacity-70" />
-        </ClientOnly>
-
-
-        {/* Corner labels */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute left-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:left-8 sm:top-8">
-            <Brace>Estudio · Familiar</Brace>
-          </div>
-          <div className="absolute right-4 top-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:right-8 sm:top-8">
-            <Brace>EST · 1994</Brace>
-          </div>
-          <div className="absolute bottom-4 left-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:left-8">
-            31.8667° N, 116.5964° W
-          </div>
-          <div className="absolute bottom-4 right-4 text-[10px] uppercase tracking-[0.25em] text-foreground/60 sm:bottom-8 sm:right-8">
-            <Brace>HEADPHONES RECOMMENDED</Brace>
-          </div>
-        </div>
-
-        <div className="relative z-10 mx-auto flex min-h-[92vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-[11px] uppercase tracking-[0.35em] text-foreground/70"
-          >
-            <Brace>GUTNBER · ENSENADA · BC</Brace>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
-            className="mt-10 flex w-full flex-col items-center gap-6 px-4"
-          >
-            <h1 className="sr-only">Gutnber</h1>
-            <BraceMark className="h-20 w-20 sm:h-24 sm:w-24" title="Gutnber" />
-            <BraceWordmark className="h-auto w-[min(845px,58%)]" title="Gutnber" />
-          </motion.div>
-
-          {/* halftone strip */}
-          <div className="mt-8 h-12 w-[min(720px,90%)] halftone opacity-70" />
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="mt-10 max-w-2xl text-sm leading-relaxed text-foreground/75 sm:text-base"
-          >
-            <Brace>
-              {hero?.subtitle ?? "Cada solución es labrada con propósito — diseño, redes, CRM e IA hechos en familia con la disciplina de 30 años en tecnología."}
-            </Brace>
-          </motion.p>
-
-
-          <div className="mt-12 flex flex-col items-center gap-3">
-            <Link
-              to="/precios"
-              className="marker-bg inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.25em] hover:brightness-95 transition"
-            >
-              CLICK TO ENTER <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-            <span className="text-[10px] uppercase tracking-[0.3em] text-foreground/60">
-              <Brace>VER PLANES</Brace>
-            </span>
-          </div>
-
-          <div className="mt-16 text-xs tracking-[0.3em] text-foreground/70">
-            <Counter />
-          </div>
-        </div>
-      </section>
+        <HeroSlider hero={hero} freeCourse={courses_.find((c) => c.product_variants?.some((v) => v.billing_period === "free"))} />
       )}
+
 
       {/* MARQUEE — tech tags */}
       {visible("trust_bar") && (
