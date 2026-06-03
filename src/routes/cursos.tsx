@@ -271,14 +271,20 @@ function CursosPage() {
             </DialogTitle>
             <DialogDescription>
               {registeredInfo
-                ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
-                : "Te enviaremos el enlace de Google Meet por correo."}
+                ? registeredInfo.startsAt
+                  ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
+                  : `Guardamos tus datos. Te avisaremos en cuanto abra la próxima fecha.`
+                : registerSessionId
+                  ? "Te enviaremos el enlace de Google Meet por correo."
+                  : "Aún no hay una fecha programada. Déjanos tus datos y te avisamos cuando abra."}
             </DialogDescription>
           </DialogHeader>
           {registeredInfo ? (
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
               <div className="font-bold">{registeredInfo.title}</div>
-              <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
+              {registeredInfo.startsAt && (
+                <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
