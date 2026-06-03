@@ -59,12 +59,20 @@ export function Navbar() {
             </Link>
           )}
           {user ? (
-            <button
-              onClick={() => signOut()}
-              className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Salir
-            </button>
+            <>
+              <Link
+                to="/cuenta"
+                className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4"
+              >
+                <UserIcon className="h-3.5 w-3.5" /> Mi cuenta
+              </Link>
+              <button
+                onClick={() => signOut()}
+                className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Salir
+              </button>
+            </>
           ) : (
             <Link to="/login" className="text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4">
               Login
