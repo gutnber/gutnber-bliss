@@ -226,10 +226,21 @@ function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh
     slug: product.slug,
     badge_text: product.badge_text ?? "",
     description: product.description ?? "",
-    content_url: product.content_url ?? "",
+    content_url: "",
     access_level: product.access_level ?? "public",
   });
   const [saving, setSaving] = useState(false);
+
+  const { data: existingContentUrl } = useQuery({
+    queryKey: ["product-content", product.id],
+    queryFn: () => getProductContentUrl(product.id),
+    enabled: product.type === "course",
+  });
+
+  useState(() => {
+    if (existingContentUrl != null) setDraft((d) => ({ ...d, content_url: existingContentUrl }));
+    return undefined;
+  });
 
   const save = async () => {
     setSaving(true);
@@ -240,9 +251,11 @@ function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh
         slug: draft.slug.trim() || slugify(draft.title),
         badge_text: draft.badge_text.trim() || null,
         description: draft.description.trim() || null,
-        content_url: draft.content_url.trim() || null,
         access_level: product.type === "course" ? draft.access_level : null,
       });
+      if (product.type === "course") {
+        await setProductContentUrl(product.id, draft.content_url.trim() || null);
+      }
       toast.success("Producto guardado");
       onRefresh();
     } catch (e) {
@@ -251,6 +264,7 @@ function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh
       setSaving(false);
     }
   };
+
 
   const remove = async () => {
     if (!confirm(`¿Eliminar "${product.title}"? Esta acción no se puede deshacer.`)) return;
