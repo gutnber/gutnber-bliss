@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +19,7 @@ import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, listSections, type ProductFull } from "@/lib/catalog-api";
 import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api";
 import { useAuth } from "@/hooks/use-auth";
-import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
+import { createCheckoutSession } from "@/lib/billing.functions";
 import { registerForSession } from "@/lib/sessions.functions";
 
 export const Route = createFileRoute("/cursos")({
