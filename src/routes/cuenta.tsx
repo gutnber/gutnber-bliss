@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, ExternalLink, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, ExternalLink, CheckCircle2, XCircle, CalendarDays, Video } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   listMySubscriptions,
   createBillingPortalSession,
 } from "@/lib/billing.functions";
+import { listMyCourseRegistrations } from "@/lib/sessions.functions";
 
 const searchSchema = z.object({
   status: z.enum(["success", "cancelled"]).optional(),
