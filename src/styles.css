@@ -85,6 +85,7 @@
   --primary: oklch(0.94 0.008 80);
   --primary-foreground: oklch(0.14 0.005 80);
   --border: oklch(0.94 0.008 80 / 0.15);
+  --muted-foreground: oklch(0.78 0.012 80);
   --brace-right: oklch(0.62 0.005 80);
 }
 
