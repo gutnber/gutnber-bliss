@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServiciosRouteImport } from './routes/servicios'
 import { Route as PreciosRouteImport } from './routes/precios'
 import { Route as NosotrosRouteImport } from './routes/nosotros'
@@ -27,6 +28,11 @@ import { Route as AdminCatalogRouteImport } from './routes/admin.catalog'
 import { Route as AdminBlocksRouteImport } from './routes/admin.blocks'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServiciosRoute = ServiciosRouteImport.update({
   id: '/servicios',
   path: '/servicios',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/blocks': typeof AdminBlocksRoute
   '/admin/catalog': typeof AdminCatalogRoute
   '/admin/leads': typeof AdminLeadsRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/blocks': typeof AdminBlocksRoute
   '/admin/catalog': typeof AdminCatalogRoute
   '/admin/leads': typeof AdminLeadsRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/nosotros': typeof NosotrosRoute
   '/precios': typeof PreciosRoute
   '/servicios': typeof ServiciosRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/blocks': typeof AdminBlocksRoute
   '/admin/catalog': typeof AdminCatalogRoute
   '/admin/leads': typeof AdminLeadsRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/sitemap.xml'
     | '/admin/blocks'
     | '/admin/catalog'
     | '/admin/leads'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/sitemap.xml'
     | '/admin/blocks'
     | '/admin/catalog'
     | '/admin/leads'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/nosotros'
     | '/precios'
     | '/servicios'
+    | '/sitemap.xml'
     | '/admin/blocks'
     | '/admin/catalog'
     | '/admin/leads'
@@ -239,12 +251,20 @@ export interface RootRouteChildren {
   NosotrosRoute: typeof NosotrosRoute
   PreciosRoute: typeof PreciosRoute
   ServiciosRoute: typeof ServiciosRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/servicios': {
       id: '/servicios'
       path: '/servicios'
@@ -397,6 +417,7 @@ const rootRouteChildren: RootRouteChildren = {
   NosotrosRoute: NosotrosRoute,
   PreciosRoute: PreciosRoute,
   ServiciosRoute: ServiciosRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiChatRoute: ApiChatRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
