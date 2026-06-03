@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Mail, Phone, MapPin, MessageCircle, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FadeIn } from "@/components/FadeIn";
-import { supabase } from "@/integrations/supabase/client";
+import { submitContactLead } from "@/lib/contact.functions";
 
 export const Route = createFileRoute("/contacto")({
   head: () => ({
@@ -55,26 +56,29 @@ function ContactoPage() {
   const [submitted, setSubmitted] = useState(false);
   const [selectedService, setSelectedService] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const submitLead = useServerFn(submitContactLead);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     const fd = new FormData(e.currentTarget);
-    const { error } = await supabase.from("leads").insert({
-      name: String(fd.get("name") || "").trim(),
-      email: String(fd.get("email") || "").trim(),
-      phone: String(fd.get("phone") || "").trim() || null,
-      message: String(fd.get("message") || "").trim(),
-      interested_in: selectedService || null,
-      source: "contact_form",
-      status: "new",
-    });
-    setLoading(false);
-    if (error) {
-      toast.error("No se pudo enviar. Intenta de nuevo.");
-      return;
+    try {
+      await submitLead({
+        data: {
+          name: String(fd.get("name") || "").trim(),
+          email: String(fd.get("email") || "").trim(),
+          phone: String(fd.get("phone") || "").trim() || null,
+          message: String(fd.get("message") || "").trim(),
+          interested_in: selectedService || null,
+        },
+      });
+      setSubmitted(true);
+      toast.success("¡Mensaje enviado! Te responderemos pronto.");
+    } catch (err) {
+      toast.error((err as Error).message || "No se pudo enviar. Intenta de nuevo.");
+    } finally {
+      setLoading(false);
     }
-    setSubmitted(true);
   };
 
   return (
