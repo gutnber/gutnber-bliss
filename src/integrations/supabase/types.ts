@@ -14,6 +14,89 @@ export type Database = {
   }
   public: {
     Tables: {
+      course_registrations: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          phone: string | null
+          session_id: string
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          phone?: string | null
+          session_id: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string | null
+          session_id?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_registrations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "course_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_sessions: {
+        Row: {
+          capacity: number | null
+          created_at: string
+          duration_minutes: number
+          id: string
+          is_published: boolean
+          location_note: string | null
+          meet_url: string | null
+          product_id: string
+          sort_order: number
+          starts_at: string
+          updated_at: string
+        }
+        Insert: {
+          capacity?: number | null
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          is_published?: boolean
+          location_note?: string | null
+          meet_url?: string | null
+          product_id: string
+          sort_order?: number
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          capacity?: number | null
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          is_published?: boolean
+          location_note?: string | null
+          meet_url?: string | null
+          product_id?: string
+          sort_order?: number
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           created_at: string

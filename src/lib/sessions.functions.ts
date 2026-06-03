@@ -1,0 +1,75 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
+
+const RegisterSchema = z.object({
+  sessionId: z.string().uuid(),
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().email().max(320),
+  phone: z.string().trim().max(40).optional().or(z.literal("")),
+});
+
+export const registerForSession = createServerFn({ method: "POST" })
+  .inputValidator((input) => RegisterSchema.parse(input))
+  .handler(async ({ data }) => {
+    // Load session
+    const { data: session, error: sessionErr } = await supabaseAdmin
+      .from("course_sessions")
+      .select("*")
+      .eq("id", data.sessionId)
+      .single();
+    if (sessionErr || !session) throw new Error("Sesión no encontrada");
+    if (!session.is_published) throw new Error("Esta sesión no está abierta a registro");
+
+    const { data: product, error: productErr } = await supabaseAdmin
+      .from("products")
+      .select("title, is_visible")
+      .eq("id", session.product_id)
+      .single();
+    if (productErr || !product) throw new Error("Curso no encontrado");
+    if (!product.is_visible) throw new Error("Este curso no está disponible");
+
+    // Capacity check
+    if (session.capacity != null) {
+      const { count } = await supabaseAdmin
+        .from("course_registrations")
+        .select("*", { count: "exact", head: true })
+        .eq("session_id", session.id)
+        .eq("status", "confirmed");
+      if ((count ?? 0) >= session.capacity) {
+        throw new Error("Esta sesión ya está llena");
+      }
+    }
+
+    // Insert registration (let DB handle duplicate-friendly behavior — we accept multiple)
+    const { error: insertErr } = await supabaseAdmin.from("course_registrations").insert({
+      session_id: session.id,
+      name: data.name,
+      email: data.email.toLowerCase(),
+      phone: data.phone && data.phone.trim() ? data.phone.trim() : null,
+      status: "confirmed",
+    });
+    if (insertErr) throw new Error(insertErr.message);
+
+    // Send email (don't fail the registration if email fails)
+    try {
+      await sendSessionConfirmationEmail({
+        to: data.email,
+        attendeeName: data.name,
+        courseTitle: product.title,
+        startsAt: new Date(session.starts_at),
+        durationMinutes: session.duration_minutes,
+        meetUrl: session.meet_url,
+        locationNote: session.location_note,
+      });
+    } catch (e) {
+      console.error("session confirmation email failed", e);
+    }
+
+    return {
+      ok: true,
+      courseTitle: product.title,
+      startsAt: session.starts_at,
+    };
+  });

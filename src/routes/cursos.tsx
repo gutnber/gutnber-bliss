@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, ArrowRight, GraduationCap, Lock } from "lucide-react";
+import { Loader2, ArrowRight, GraduationCap, Lock, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +17,10 @@ import {
 } from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, listSections, type ProductFull } from "@/lib/catalog-api";
+import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api";
 import { useAuth } from "@/hooks/use-auth";
 import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
+import { registerForSession } from "@/lib/sessions.functions";
 
 export const Route = createFileRoute("/cursos")({
   head: () => ({
@@ -48,11 +50,19 @@ function CursosPage() {
   const { isAdmin, user } = useAuth();
   const checkout = useServerFn(createCheckoutSession);
   const guestCheckout = useServerFn(createGuestCheckoutSession);
+  const register = useServerFn(registerForSession);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [guestProduct, setGuestProduct] = useState<ProductFull | null>(null);
   const [guestEmail, setGuestEmail] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
+  const [registerCourse, setRegisterCourse] = useState<ProductFull | null>(null);
+  const [registerSessionId, setRegisterSessionId] = useState<string>("");
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [registering, setRegistering] = useState(false);
+  const [registeredInfo, setRegisteredInfo] = useState<{ title: string; startsAt: string } | null>(null);
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ["public", "products", "course"],
@@ -62,6 +72,18 @@ function CursosPage() {
     queryKey: ["public", "section", "courses"],
     queryFn: async () => (await listSections()).find((s) => s.section_key === "courses") ?? null,
   });
+  const { data: sessions } = useQuery({
+    queryKey: ["public", "sessions", "upcoming"],
+    queryFn: listAllUpcomingSessions,
+  });
+
+  const sessionsByProduct = useMemo(() => {
+    const map: Record<string, CourseSession[]> = {};
+    for (const s of sessions ?? []) {
+      (map[s.product_id] ??= []).push(s);
+    }
+    return map;
+  }, [sessions]);
 
   const goToStripe = (url: string) => {
     setCheckoutUrl(url);
@@ -112,6 +134,45 @@ function CursosPage() {
     }
   };
 
+  const openRegister = (course: ProductFull) => {
+    const upcoming = sessionsByProduct[course.id] ?? [];
+    if (upcoming.length === 0) return;
+    setRegisterCourse(course);
+    setRegisterSessionId(upcoming[0].id);
+    setRegName(user?.user_metadata?.display_name ?? "");
+    setRegEmail(user?.email ?? "");
+    setRegPhone("");
+    setRegisteredInfo(null);
+  };
+
+  const closeRegister = () => {
+    setRegisterCourse(null);
+    setRegisterSessionId("");
+    setRegName("");
+    setRegEmail("");
+    setRegPhone("");
+    setRegisteredInfo(null);
+  };
+
+  const submitRegister = async () => {
+    if (!registerSessionId) return;
+    const name = regName.trim();
+    const email = regEmail.trim();
+    if (name.length < 1) { toast.error("Ingresa tu nombre"); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error("Ingresa un correo válido"); return; }
+    setRegistering(true);
+    try {
+      const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
+      setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
+      toast.success("¡Registro confirmado! Revisa tu correo.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setRegistering(false);
+    }
+  };
+
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <FadeIn>
@@ -148,6 +209,9 @@ function CursosPage() {
             const v = defaultVariant(c);
             const isPaid = !!v && v.billing_period !== "free" && v.billing_period !== "quote" && (v.price_mxn ?? 0) > 0;
             const isQuote = v?.billing_period === "quote";
+            const upcoming = sessionsByProduct[c.id] ?? [];
+            const nextSession = upcoming[0];
+            const hasSessions = upcoming.length > 0;
             return (
               <FadeIn key={c.id} delay={i * 0.08}>
                 <div className="flex h-full flex-col rounded-2xl border border-border/50 bg-card p-6 transition hover:border-primary/30 hover:shadow-md">
@@ -160,6 +224,15 @@ function CursosPage() {
                   {c.subtitle && <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{c.subtitle}</p>}
                   {c.description && <p className="mt-3 text-sm text-muted-foreground">{c.description}</p>}
                   <div className="mt-4 text-2xl font-extrabold text-foreground">{priceLabel(c)}</div>
+
+                  {nextSession && (
+                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+                      <CalendarDays className="h-3.5 w-3.5 text-primary" />
+                      <span className="font-semibold uppercase tracking-wider text-primary">Próxima sesión:</span>
+                      <span className="text-foreground">{formatSessionDate(nextSession.starts_at)}</span>
+                    </div>
+                  )}
+
                   {c.features.length > 0 && (
                     <ul className="mt-4 flex-1 space-y-2 text-sm text-muted-foreground">
                       {c.features.slice(0, 5).map((f) => (
@@ -167,7 +240,11 @@ function CursosPage() {
                       ))}
                     </ul>
                   )}
-                  {isPaid ? (
+                  {hasSessions ? (
+                    <Button onClick={() => openRegister(c)} className="mt-6 w-full">
+                      {isPaid ? "Registrarme" : "Registrarme gratis"} <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  ) : isPaid ? (
                     <Button
                       onClick={() => handleBuy(c)}
                       disabled={loadingId === c.id}
@@ -236,6 +313,76 @@ function CursosPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!registerCourse} onOpenChange={(o) => { if (!o) closeRegister(); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {registeredInfo ? "¡Registro confirmado!" : `Registrarme: ${registerCourse?.title ?? ""}`}
+            </DialogTitle>
+            <DialogDescription>
+              {registeredInfo
+                ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
+                : "Te enviaremos el enlace de Google Meet por correo."}
+            </DialogDescription>
+          </DialogHeader>
+          {registeredInfo ? (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
+              <div className="font-bold">{registeredInfo.title}</div>
+              <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {registerCourse && (sessionsByProduct[registerCourse.id]?.length ?? 0) > 1 && (
+                <div className="space-y-1">
+                  <Label>Elige la fecha</Label>
+                  <select
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    value={registerSessionId}
+                    onChange={(e) => setRegisterSessionId(e.target.value)}
+                  >
+                    {sessionsByProduct[registerCourse.id].map((s) => (
+                      <option key={s.id} value={s.id}>{formatSessionDate(s.starts_at)}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label htmlFor="reg-name">Nombre</Label>
+                <Input id="reg-name" value={regName} onChange={(e) => setRegName(e.target.value)} autoFocus />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="reg-email">Correo</Label>
+                <Input id="reg-email" type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="reg-phone">Teléfono (opcional)</Label>
+                <Input id="reg-phone" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            {registeredInfo ? (
+              <Button onClick={closeRegister}>Listo</Button>
+            ) : (
+              <>
+                <Button variant="outline" onClick={closeRegister}>Cancelar</Button>
+                <Button onClick={submitRegister} disabled={registering}>
+                  {registering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Confirmar registro
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+}
+
+function formatSessionDate(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", {
+    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(iso)).toUpperCase();
 }
