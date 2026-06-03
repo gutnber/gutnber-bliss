@@ -288,6 +288,7 @@ function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh
 
       <VariantsEditor product={product} onRefresh={onRefresh} />
       <FeaturesEditor product={product} onRefresh={onRefresh} />
+      {product.type === "course" && <SessionsEditor productId={product.id} />}
 
       <div className="flex justify-between border-t border-border/60 pt-4">
         <Button variant="destructive" size="sm" onClick={remove}><Trash2 className="mr-1 h-4 w-4" /> Eliminar</Button>
