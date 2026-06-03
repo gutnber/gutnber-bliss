@@ -245,11 +245,15 @@ function CursosPage() {
                       {loadingId === c.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                       Comprar curso <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
-                  ) : (
+                  ) : isQuote ? (
                     <Button asChild className="mt-6 w-full" variant="outline">
                       <Link to="/contacto">
-                        {isQuote ? "Cotizar" : "Acceder"} <ArrowRight className="ml-2 h-4 w-4" />
+                        Cotizar <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
+                    </Button>
+                  ) : (
+                    <Button onClick={() => openRegister(c)} className="mt-6 w-full">
+                      Registrarme gratis <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   )}
                 </div>
