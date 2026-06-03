@@ -42,42 +42,6 @@ function formatPrice(p: ProductFull) {
   return { price, period };
 }
 
-function isInsideFrame() {
-  try {
-    return window.self !== window.top;
-  } catch {
-    return true;
-  }
-}
-
-function prepareCheckoutWindow() {
-  if (!isInsideFrame()) return null;
-  const checkoutWindow = window.open("about:blank", "_blank");
-  if (checkoutWindow) checkoutWindow.opener = null;
-  return checkoutWindow;
-}
-
-function openCheckoutUrl(url: string, pendingWindow: Window | null, onBlocked: (url: string) => void) {
-  if (pendingWindow && !pendingWindow.closed) {
-    pendingWindow.location.href = url;
-    return true;
-  }
-
-  if (isInsideFrame()) {
-    const checkoutWindow = window.open(url, "_blank");
-    if (checkoutWindow) {
-      checkoutWindow.opener = null;
-      return true;
-    }
-    onBlocked(url);
-    toast.info("Stripe debe abrirse fuera del preview. Usa el enlace para continuar.");
-    return false;
-  }
-
-  window.location.assign(url);
-  return true;
-}
-
 function PreciosPage() {
   const { isAdmin, user } = useAuth();
   const checkout = useServerFn(createCheckoutSession);
@@ -86,15 +50,20 @@ function PreciosPage() {
   const [guestPlan, setGuestPlan] = useState<ProductFull | null>(null);
   const [guestEmail, setGuestEmail] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+
+  const goToStripe = (url: string) => {
+    setCheckoutUrl(url);
+    setRedirecting(true);
+    window.location.assign(url);
+  };
 
   const startCheckout = async (variantId: string, planId: string) => {
     setLoadingId(planId);
-    const checkoutWindow = prepareCheckoutWindow();
     try {
       const { url } = await checkout({ data: { variantId } });
-      if (url) openCheckoutUrl(url, checkoutWindow, setCheckoutUrl);
+      if (url) goToStripe(url);
     } catch (e) {
-      if (checkoutWindow && !checkoutWindow.closed) checkoutWindow.close();
       toast.error((e as Error).message);
     } finally {
       setLoadingId(null);
@@ -122,20 +91,16 @@ function PreciosPage() {
     }
     setCheckoutUrl(null);
     setLoadingId(guestPlan.id);
-    const checkoutWindow = prepareCheckoutWindow();
     try {
       const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url && openCheckoutUrl(url, checkoutWindow, setCheckoutUrl)) {
-        setGuestPlan(null);
-        setGuestEmail("");
-      }
+      if (url) goToStripe(url);
     } catch (e) {
-      if (checkoutWindow && !checkoutWindow.closed) checkoutWindow.close();
       toast.error((e as Error).message);
     } finally {
       setLoadingId(null);
     }
   };
+
 
 
   const { data: plans, isLoading } = useQuery({
@@ -243,45 +208,50 @@ function PreciosPage() {
         </FadeIn>
       )}
 
-      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open) { setGuestPlan(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
+      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open && !redirecting) { setGuestPlan(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Continuar con tu compra</DialogTitle>
+            <DialogTitle>{redirecting ? "Redirigiendo a Stripe…" : "Continuar con tu compra"}</DialogTitle>
             <DialogDescription>
-              Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta.
+              {redirecting
+                ? "Te estamos llevando a la pasarela segura de Stripe para completar el pago."
+                : "Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="guest-email">Correo electrónico</Label>
-            <Input
-              id="guest-email"
-              type="email"
-              placeholder="tu@correo.com"
-              value={guestEmail}
-              onChange={(e) => setGuestEmail(e.target.value)}
-              autoFocus
-              onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
-            />
-            {checkoutUrl && (
-              <a
-                href={checkoutUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex text-sm font-medium text-primary underline underline-offset-4"
-              >
-                Abrir Stripe en una pestaña nueva
-              </a>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
-              Cancelar
-            </Button>
-            <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
-              {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Ir a pagar
-            </Button>
-          </DialogFooter>
+          {redirecting ? (
+            <div className="flex flex-col items-center gap-3 py-4">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              {checkoutUrl && (
+                <a href={checkoutUrl} className="text-sm font-medium text-primary underline underline-offset-4">
+                  Si no se abre automáticamente, haz clic aquí
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="guest-email">Correo electrónico</Label>
+              <Input
+                id="guest-email"
+                type="email"
+                placeholder="tu@correo.com"
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                autoFocus
+                onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
+              />
+            </div>
+          )}
+          {!redirecting && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
+                Cancelar
+              </Button>
+              <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
+                {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Ir a pagar
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </div>
