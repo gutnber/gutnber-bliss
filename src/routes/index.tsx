@@ -172,6 +172,10 @@ function Index() {
               <img
                 src={henryPhoto}
                 alt="Henry — Fundador de Gutnber"
+                width={800}
+                height={800}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover grayscale contrast-125 mix-blend-screen opacity-90"
               />
               <div className="absolute inset-0 halftone opacity-15 mix-blend-difference" />
