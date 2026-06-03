@@ -60,6 +60,10 @@ function NosotrosPage() {
             <img
               src={henryPhoto}
               alt="Henry — Fundador de Gutnber"
+              width={800}
+              height={1000}
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>
