@@ -211,6 +211,8 @@ function RegistrationRow({ reg }: { reg: RegRow }) {
     </div>
   );
 }
+
+function SubscriptionRow({ sub }: { sub: SubRow }) {
   const ok = sub.status === "active" || sub.status === "trialing";
   return (
     <div className="rounded-xl border border-border/60 bg-background p-4">
