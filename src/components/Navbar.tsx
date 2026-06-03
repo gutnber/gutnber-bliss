@@ -113,7 +113,10 @@ export function Navbar() {
               <Link to="/admin" onClick={() => setMobileOpen(false)}>Admin</Link>
             )}
             {user ? (
-              <button onClick={() => { signOut(); setMobileOpen(false); }} className="text-left">Salir</button>
+              <>
+                <Link to="/cuenta" onClick={() => setMobileOpen(false)}>Mi cuenta</Link>
+                <button onClick={() => { signOut(); setMobileOpen(false); }} className="text-left">Salir</button>
+              </>
             ) : (
               <Link to="/login" onClick={() => setMobileOpen(false)}>Login</Link>
             )}
