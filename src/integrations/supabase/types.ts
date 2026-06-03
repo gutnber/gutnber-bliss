@@ -53,6 +53,13 @@ export type Database = {
             referencedRelation: "course_sessions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "course_registrations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "course_sessions_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       course_sessions: {
@@ -567,7 +574,21 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      course_sessions_public: {
+        Row: {
+          capacity: number | null
+          created_at: string | null
+          duration_minutes: number | null
+          id: string | null
+          is_published: boolean | null
+          location_note: string | null
+          product_id: string | null
+          sort_order: number | null
+          starts_at: string | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

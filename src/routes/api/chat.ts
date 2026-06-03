@@ -31,7 +31,12 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Invalid JSON", { status: 400 });
         }
 
-        const messages = Array.isArray(body.messages) ? body.messages : [];
+        const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+        // Strip any non-user roles (prevents system prompt injection) and cap size.
+        const messages = rawMessages
+          .filter((m) => m && m.role === "user" && typeof m.content === "string")
+          .slice(-10)
+          .map((m) => ({ role: "user" as const, content: m.content.slice(0, 2000) }));
         if (messages.length === 0) {
           return new Response("messages required", { status: 400 });
         }

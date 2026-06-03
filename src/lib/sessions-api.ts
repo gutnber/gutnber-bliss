@@ -5,7 +5,7 @@ export interface CourseSession {
   product_id: string;
   starts_at: string;
   duration_minutes: number;
-  meet_url: string | null;
+  meet_url?: string | null;
   location_note: string | null;
   capacity: number | null;
   is_published: boolean;
@@ -29,10 +29,9 @@ export interface CourseRegistration {
 
 export async function listUpcomingSessionsForProduct(productId: string): Promise<CourseSession[]> {
   const { data, error } = await supabase
-    .from("course_sessions")
+    .from("course_sessions_public")
     .select("*")
     .eq("product_id", productId)
-    .eq("is_published", true)
     .gte("starts_at", new Date().toISOString())
     .order("starts_at", { ascending: true });
   if (error) throw error;
@@ -41,9 +40,8 @@ export async function listUpcomingSessionsForProduct(productId: string): Promise
 
 export async function listAllUpcomingSessions(): Promise<CourseSession[]> {
   const { data, error } = await supabase
-    .from("course_sessions")
+    .from("course_sessions_public")
     .select("*")
-    .eq("is_published", true)
     .gte("starts_at", new Date().toISOString())
     .order("starts_at", { ascending: true });
   if (error) throw error;
