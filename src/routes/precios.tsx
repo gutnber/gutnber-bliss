@@ -42,42 +42,6 @@ function formatPrice(p: ProductFull) {
   return { price, period };
 }
 
-function isInsideFrame() {
-  try {
-    return window.self !== window.top;
-  } catch {
-    return true;
-  }
-}
-
-function prepareCheckoutWindow() {
-  if (!isInsideFrame()) return null;
-  const checkoutWindow = window.open("about:blank", "_blank");
-  if (checkoutWindow) checkoutWindow.opener = null;
-  return checkoutWindow;
-}
-
-function openCheckoutUrl(url: string, pendingWindow: Window | null, onBlocked: (url: string) => void) {
-  if (pendingWindow && !pendingWindow.closed) {
-    pendingWindow.location.href = url;
-    return true;
-  }
-
-  if (isInsideFrame()) {
-    const checkoutWindow = window.open(url, "_blank");
-    if (checkoutWindow) {
-      checkoutWindow.opener = null;
-      return true;
-    }
-    onBlocked(url);
-    toast.info("Stripe debe abrirse fuera del preview. Usa el enlace para continuar.");
-    return false;
-  }
-
-  window.location.assign(url);
-  return true;
-}
-
 function PreciosPage() {
   const { isAdmin, user } = useAuth();
   const checkout = useServerFn(createCheckoutSession);
@@ -86,15 +50,20 @@ function PreciosPage() {
   const [guestPlan, setGuestPlan] = useState<ProductFull | null>(null);
   const [guestEmail, setGuestEmail] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+
+  const goToStripe = (url: string) => {
+    setCheckoutUrl(url);
+    setRedirecting(true);
+    window.location.assign(url);
+  };
 
   const startCheckout = async (variantId: string, planId: string) => {
     setLoadingId(planId);
-    const checkoutWindow = prepareCheckoutWindow();
     try {
       const { url } = await checkout({ data: { variantId } });
-      if (url) openCheckoutUrl(url, checkoutWindow, setCheckoutUrl);
+      if (url) goToStripe(url);
     } catch (e) {
-      if (checkoutWindow && !checkoutWindow.closed) checkoutWindow.close();
       toast.error((e as Error).message);
     } finally {
       setLoadingId(null);
@@ -122,20 +91,16 @@ function PreciosPage() {
     }
     setCheckoutUrl(null);
     setLoadingId(guestPlan.id);
-    const checkoutWindow = prepareCheckoutWindow();
     try {
       const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url && openCheckoutUrl(url, checkoutWindow, setCheckoutUrl)) {
-        setGuestPlan(null);
-        setGuestEmail("");
-      }
+      if (url) goToStripe(url);
     } catch (e) {
-      if (checkoutWindow && !checkoutWindow.closed) checkoutWindow.close();
       toast.error((e as Error).message);
     } finally {
       setLoadingId(null);
     }
   };
+
 
 
   const { data: plans, isLoading } = useQuery({
