@@ -245,53 +245,6 @@ function CursosPage() {
         </div>
       )}
 
-      <Dialog open={!!guestProduct} onOpenChange={(open) => { if (!open && !redirecting) { setGuestProduct(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{redirecting ? "Redirigiendo a Stripe…" : "Continuar con tu compra"}</DialogTitle>
-            <DialogDescription>
-              {redirecting
-                ? "Te estamos llevando a la pasarela segura de Stripe para completar el pago."
-                : "Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta."}
-            </DialogDescription>
-          </DialogHeader>
-          {redirecting ? (
-            <div className="flex flex-col items-center gap-3 py-4">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              {checkoutUrl && (
-                <a href={checkoutUrl} className="text-sm font-medium text-primary underline underline-offset-4">
-                  Si no se abre automáticamente, haz clic aquí
-                </a>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Label htmlFor="guest-email-course">Correo electrónico</Label>
-              <Input
-                id="guest-email-course"
-                type="email"
-                placeholder="tu@correo.com"
-                value={guestEmail}
-                onChange={(e) => setGuestEmail(e.target.value)}
-                autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
-              />
-            </div>
-          )}
-          {!redirecting && (
-            <DialogFooter>
-              <Button variant="outline" onClick={() => { setGuestProduct(null); setGuestEmail(""); }}>
-                Cancelar
-              </Button>
-              <Button onClick={submitGuestCheckout} disabled={loadingId === guestProduct?.id}>
-                {loadingId === guestProduct?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Ir a pagar
-              </Button>
-            </DialogFooter>
-          )}
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={!!registerCourse} onOpenChange={(o) => { if (!o) closeRegister(); }}>
         <DialogContent>
           <DialogHeader>
