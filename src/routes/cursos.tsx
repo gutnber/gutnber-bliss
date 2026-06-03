@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, ArrowRight, GraduationCap, Lock } from "lucide-react";
+import { Loader2, ArrowRight, GraduationCap, Lock, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +17,10 @@ import {
 } from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, listSections, type ProductFull } from "@/lib/catalog-api";
+import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api";
 import { useAuth } from "@/hooks/use-auth";
 import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
+import { registerForSession } from "@/lib/sessions.functions";
 
 export const Route = createFileRoute("/cursos")({
   head: () => ({
