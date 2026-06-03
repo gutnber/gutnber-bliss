@@ -1,10 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Loader2, ArrowRight, GraduationCap, Lock } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, listSections, type ProductFull } from "@/lib/catalog-api";
 import { useAuth } from "@/hooks/use-auth";
+import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/cursos")({
   head: () => ({
@@ -18,8 +32,12 @@ export const Route = createFileRoute("/cursos")({
   component: CursosPage,
 });
 
+function defaultVariant(c: ProductFull) {
+  return c.variants.find((x) => x.is_default) ?? c.variants[0];
+}
+
 function priceLabel(c: ProductFull) {
-  const v = c.variants.find((x) => x.is_default) ?? c.variants[0];
+  const v = defaultVariant(c);
   if (!v) return "Gratis";
   if (v.billing_period === "free" || (v.price_mxn ?? 0) === 0) return "Gratis";
   if (v.billing_period === "quote") return v.pricing_note ?? "Cotización";
@@ -27,7 +45,15 @@ function priceLabel(c: ProductFull) {
 }
 
 function CursosPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const checkout = useServerFn(createCheckoutSession);
+  const guestCheckout = useServerFn(createGuestCheckoutSession);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [guestProduct, setGuestProduct] = useState<ProductFull | null>(null);
+  const [guestEmail, setGuestEmail] = useState("");
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+
   const { data: courses, isLoading } = useQuery({
     queryKey: ["public", "products", "course"],
     queryFn: () => listVisibleProductsByTypes(["course"]),
@@ -36,6 +62,55 @@ function CursosPage() {
     queryKey: ["public", "section", "courses"],
     queryFn: async () => (await listSections()).find((s) => s.section_key === "courses") ?? null,
   });
+
+  const goToStripe = (url: string) => {
+    setCheckoutUrl(url);
+    setRedirecting(true);
+    window.location.assign(url);
+  };
+
+  const startCheckout = async (variantId: string, productId: string) => {
+    setLoadingId(productId);
+    try {
+      const { url } = await checkout({ data: { variantId } });
+      if (url) goToStripe(url);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  const handleBuy = async (course: ProductFull) => {
+    const v = defaultVariant(course);
+    if (!v) return;
+    if (!user) {
+      setGuestProduct(course);
+      return;
+    }
+    await startCheckout(v.id, course.id);
+  };
+
+  const submitGuestCheckout = async () => {
+    if (!guestProduct) return;
+    const v = defaultVariant(guestProduct);
+    if (!v) return;
+    const email = guestEmail.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      toast.error("Ingresa un correo válido");
+      return;
+    }
+    setCheckoutUrl(null);
+    setLoadingId(guestProduct.id);
+    try {
+      const { url } = await guestCheckout({ data: { variantId: v.id, email } });
+      if (url) goToStripe(url);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoadingId(null);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -69,33 +144,98 @@ function CursosPage() {
         </div>
       ) : (
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((c, i) => (
-            <FadeIn key={c.id} delay={i * 0.08}>
-              <div className="flex h-full flex-col rounded-2xl border border-border/50 bg-card p-6 transition hover:border-primary/30 hover:shadow-md">
-                {c.badge_text && (
-                  <span className="self-start rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent-foreground">
-                    {c.badge_text}
-                  </span>
-                )}
-                <h2 className="mt-2 text-xl font-bold text-foreground">{c.title}</h2>
-                {c.subtitle && <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{c.subtitle}</p>}
-                {c.description && <p className="mt-3 text-sm text-muted-foreground">{c.description}</p>}
-                <div className="mt-4 text-2xl font-extrabold text-foreground">{priceLabel(c)}</div>
-                {c.features.length > 0 && (
-                  <ul className="mt-4 flex-1 space-y-2 text-sm text-muted-foreground">
-                    {c.features.slice(0, 5).map((f) => (
-                      <li key={f.id}>· {f.text}</li>
-                    ))}
-                  </ul>
-                )}
-                <Button asChild className="mt-6 w-full" variant="outline">
-                  <Link to="/contacto">Acceder <ArrowRight className="ml-2 h-4 w-4" /></Link>
-                </Button>
-              </div>
-            </FadeIn>
-          ))}
+          {courses.map((c, i) => {
+            const v = defaultVariant(c);
+            const isPaid = !!v && v.billing_period !== "free" && v.billing_period !== "quote" && (v.price_mxn ?? 0) > 0;
+            const isQuote = v?.billing_period === "quote";
+            return (
+              <FadeIn key={c.id} delay={i * 0.08}>
+                <div className="flex h-full flex-col rounded-2xl border border-border/50 bg-card p-6 transition hover:border-primary/30 hover:shadow-md">
+                  {c.badge_text && (
+                    <span className="self-start rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent-foreground">
+                      {c.badge_text}
+                    </span>
+                  )}
+                  <h2 className="mt-2 text-xl font-bold text-foreground">{c.title}</h2>
+                  {c.subtitle && <p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{c.subtitle}</p>}
+                  {c.description && <p className="mt-3 text-sm text-muted-foreground">{c.description}</p>}
+                  <div className="mt-4 text-2xl font-extrabold text-foreground">{priceLabel(c)}</div>
+                  {c.features.length > 0 && (
+                    <ul className="mt-4 flex-1 space-y-2 text-sm text-muted-foreground">
+                      {c.features.slice(0, 5).map((f) => (
+                        <li key={f.id}>· {f.text}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {isPaid ? (
+                    <Button
+                      onClick={() => handleBuy(c)}
+                      disabled={loadingId === c.id}
+                      className="mt-6 w-full"
+                    >
+                      {loadingId === c.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      Comprar curso <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button asChild className="mt-6 w-full" variant="outline">
+                      <Link to="/contacto">
+                        {isQuote ? "Cotizar" : "Acceder"} <ArrowRight className="ml-2 h-4 w-4" />
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              </FadeIn>
+            );
+          })}
         </div>
       )}
+
+      <Dialog open={!!guestProduct} onOpenChange={(open) => { if (!open && !redirecting) { setGuestProduct(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{redirecting ? "Redirigiendo a Stripe…" : "Continuar con tu compra"}</DialogTitle>
+            <DialogDescription>
+              {redirecting
+                ? "Te estamos llevando a la pasarela segura de Stripe para completar el pago."
+                : "Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta."}
+            </DialogDescription>
+          </DialogHeader>
+          {redirecting ? (
+            <div className="flex flex-col items-center gap-3 py-4">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              {checkoutUrl && (
+                <a href={checkoutUrl} className="text-sm font-medium text-primary underline underline-offset-4">
+                  Si no se abre automáticamente, haz clic aquí
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="guest-email-course">Correo electrónico</Label>
+              <Input
+                id="guest-email-course"
+                type="email"
+                placeholder="tu@correo.com"
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                autoFocus
+                onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
+              />
+            </div>
+          )}
+          {!redirecting && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setGuestProduct(null); setGuestEmail(""); }}>
+                Cancelar
+              </Button>
+              <Button onClick={submitGuestCheckout} disabled={loadingId === guestProduct?.id}>
+                {loadingId === guestProduct?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Ir a pagar
+              </Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
