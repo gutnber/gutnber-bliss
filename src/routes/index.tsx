@@ -25,9 +25,13 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Gutnber — Estudio Digital Familiar | Ensenada, BC" },
-      { name: "description", content: "Diseño, redes sociales, CRM e IA labrado a mano en Ensenada, BC. Artesanal pero escalable." },
+      { name: "description", content: "Diseño, redes sociales, CRM e IA labrado a mano en Ensenada, BC. Artesanal pero escalable, atendido directamente por Henry." },
       { property: "og:title", content: "Gutnber — Estudio Digital Familiar" },
       { property: "og:description", content: "Diseño, redes sociales, CRM e IA labrado a mano." },
+      { property: "og:url", content: "https://www.gutnber.com/" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://www.gutnber.com/" },
     ],
   }),
   component: Index,

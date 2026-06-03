@@ -17,9 +17,13 @@ export const Route = createFileRoute("/servicios")({
   head: () => ({
     meta: [
       { title: "Servicios — Gutnber" },
-      { name: "description", content: "Webmaster, redes sociales, identidad corporativa, video, IA, CRM y más." },
+      { name: "description", content: "Webmaster, redes sociales, identidad corporativa, video, IA, CRM y más — servicios digitales desde Ensenada, BC." },
       { property: "og:title", content: "Servicios — Gutnber" },
       { property: "og:description", content: "Todos los servicios digitales de Gutnber en un solo lugar." },
+      { property: "og:url", content: "https://www.gutnber.com/servicios" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://www.gutnber.com/servicios" },
     ],
   }),
   component: ServiciosPage,

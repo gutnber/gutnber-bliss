@@ -7,9 +7,13 @@ export const Route = createFileRoute("/nosotros")({
   head: () => ({
     meta: [
       { title: "Nosotros — Gutnber" },
-      { name: "description", content: "Conoce a Henry y la historia de Gutnber. Artesanal pero escalable." },
+      { name: "description", content: "Conoce a Henry y la historia de Gutnber. Agencia familiar en Ensenada, BC — artesanal pero escalable." },
       { property: "og:title", content: "Nosotros — Gutnber" },
       { property: "og:description", content: "20+ años en marketing, 30+ en IT. Ensenada, BC." },
+      { property: "og:url", content: "https://www.gutnber.com/nosotros" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://www.gutnber.com/nosotros" },
     ],
   }),
   component: NosotrosPage,

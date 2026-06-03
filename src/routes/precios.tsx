@@ -24,9 +24,30 @@ export const Route = createFileRoute("/precios")({
   head: () => ({
     meta: [
       { title: "Planes y Precios — Gutnber" },
-      { name: "description", content: "Planes de suscripción mensual para identidad corporativa, redes sociales y Suite Mayor con CRM e IA." },
+      { name: "description", content: "Planes de suscripción mensual en MXN para identidad corporativa, redes sociales y Suite Mayor con CRM e IA. Sin contratos forzosos." },
       { property: "og:title", content: "Planes y Precios — Gutnber" },
       { property: "og:description", content: "Suscripciones mensuales sin contratos forzosos." },
+      { property: "og:url", content: "https://www.gutnber.com/precios" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://www.gutnber.com/precios" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Service",
+          serviceType: "Suscripción mensual de marketing digital",
+          provider: { "@type": "Organization", name: "Gutnber", url: "https://www.gutnber.com" },
+          areaServed: { "@type": "Country", name: "Mexico" },
+          offers: [
+            { "@type": "Offer", name: "Identidad", price: "1200", priceCurrency: "MXN" },
+            { "@type": "Offer", name: "Redes", price: "1800", priceCurrency: "MXN" },
+            { "@type": "Offer", name: "Suite Mayor", price: "3500", priceCurrency: "MXN" },
+          ],
+        }),
+      },
     ],
   }),
   component: PreciosPage,

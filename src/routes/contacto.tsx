@@ -20,9 +20,32 @@ export const Route = createFileRoute("/contacto")({
   head: () => ({
     meta: [
       { title: "Contacto — Gutnber" },
-      { name: "description", content: "Contacta a Gutnber. Agenda una llamada con Henry." },
+      { name: "description", content: "Contacta a Gutnber en Ensenada, BC. Agenda una llamada con Henry, escríbenos por WhatsApp o envía el formulario — sin intermediarios." },
       { property: "og:title", content: "Contacto — Gutnber" },
-      { property: "og:description", content: "Contacta a Gutnber. Agenda una llamada con Henry." },
+      { property: "og:description", content: "Contacta a Gutnber en Ensenada, BC. Agenda una llamada directa con Henry." },
+      { property: "og:url", content: "https://www.gutnber.com/contacto" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://www.gutnber.com/contacto" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: "Gutnber",
+          url: "https://www.gutnber.com",
+          email: "ayuda@gutnber.com",
+          telephone: "+52-646-160-2827",
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Ensenada",
+            addressRegion: "BC",
+            addressCountry: "MX",
+          },
+        }),
+      },
     ],
   }),
   component: ContactoPage,
