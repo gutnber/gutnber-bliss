@@ -26,9 +26,13 @@ export const Route = createFileRoute("/cursos")({
   head: () => ({
     meta: [
       { title: "Cursos — Gutnber" },
-      { name: "description", content: "Cursos prácticos: instala tu propio Hermes / OpenClaw y más. Aprende con la familia Gutnber." },
+      { name: "description", content: "Cursos prácticos de IA y automatización: instala tu propio Hermes / OpenClaw y más. Aprende con la familia Gutnber." },
       { property: "og:title", content: "Cursos — Gutnber" },
       { property: "og:description", content: "Cursos técnicos y de IA hechos en casa." },
+      { property: "og:url", content: "https://www.gutnber.com/cursos" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://www.gutnber.com/cursos" },
     ],
   }),
   component: CursosPage,

@@ -1,0 +1,14 @@
+# Gutnber
+
+> Agencia digital familiar en Ensenada, Baja California. Diseño, redes sociales, CRM, automatización e IA — atendida directamente por Henry, sin intermediarios.
+
+Gutnber ofrece suscripciones mensuales sin contratos forzosos para identidad corporativa, manejo de redes sociales, sitios web, video, agentes de voz con IA y CRM (GoHighLevel). También impartimos cursos prácticos.
+
+## Pages
+
+- [Inicio](/): Presentación de la agencia, servicios y planes destacados.
+- [Nosotros](/nosotros): Historia de Henry y la filosofía familiar de Gutnber.
+- [Servicios](/servicios): Webmaster, redes sociales, identidad, video, IA, CRM y más.
+- [Planes y precios](/precios): Suscripciones mensuales en MXN para cada nivel.
+- [Cursos](/cursos): Cursos y masterclasses (incluye Hermes / OpenClaw).
+- [Contacto](/contacto): Formulario, WhatsApp y datos para agendar llamada con Henry.
