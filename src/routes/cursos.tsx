@@ -133,16 +133,30 @@ function CursosPage() {
   };
 
   const submitRegister = async () => {
-    if (!registerSessionId) return;
     const name = regName.trim();
     const email = regEmail.trim();
     if (name.length < 1) { toast.error("Ingresa tu nombre"); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error("Ingresa un correo válido"); return; }
     setRegistering(true);
     try {
-      const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
-      setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
-      toast.success("¡Registro confirmado! Revisa tu correo.");
+      if (registerSessionId) {
+        const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
+        setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
+        toast.success("¡Registro confirmado! Revisa tu correo.");
+      } else if (registerCourse) {
+        const { error } = await supabase.from("leads").insert({
+          name,
+          email,
+          phone: regPhone.trim() || null,
+          message: `Interés en curso: ${registerCourse.title}`,
+          interested_in: registerCourse.title,
+          source: "course_interest",
+          status: "new",
+        });
+        if (error) throw new Error("No se pudo registrar tu interés. Intenta de nuevo.");
+        setRegisteredInfo({ title: registerCourse.title, startsAt: "" });
+        toast.success("¡Listo! Te avisaremos cuando abra la próxima fecha.");
+      }
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
