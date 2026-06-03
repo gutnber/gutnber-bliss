@@ -55,17 +55,11 @@ function formatPrice(p: ProductFull) {
 
 function PreciosPage() {
   const { isAdmin, user } = useAuth();
+  const navigate = useNavigate();
   const checkout = useServerFn(createCheckoutSession);
-  const guestCheckout = useServerFn(createGuestCheckoutSession);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [guestPlan, setGuestPlan] = useState<ProductFull | null>(null);
-  const [guestEmail, setGuestEmail] = useState("");
-  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
 
   const goToStripe = (url: string) => {
-    setCheckoutUrl(url);
-    setRedirecting(true);
     window.location.assign(url);
   };
 
@@ -85,31 +79,11 @@ function PreciosPage() {
     const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
     if (!v) return;
     if (!user) {
-      setGuestPlan(plan);
+      toast.info("Crea tu cuenta o inicia sesión para continuar.");
+      navigate({ to: "/login", search: { redirect: "/precios" } });
       return;
     }
     await startCheckout(v.id, plan.id);
-  };
-
-  const submitGuestCheckout = async () => {
-    if (!guestPlan) return;
-    const v = guestPlan.variants.find((x) => x.is_default) ?? guestPlan.variants[0];
-    if (!v) return;
-    const email = guestEmail.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      toast.error("Ingresa un correo válido");
-      return;
-    }
-    setCheckoutUrl(null);
-    setLoadingId(guestPlan.id);
-    try {
-      const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url) goToStripe(url);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoadingId(null);
-    }
   };
 
 
