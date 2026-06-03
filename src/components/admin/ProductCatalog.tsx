@@ -408,3 +408,201 @@ function Field({ label, full, children }: { label: string; full?: boolean; child
     </div>
   );
 }
+
+function SessionsEditor({ productId }: { productId: string }) {
+  const qc = useQueryClient();
+  const { data: sessions, isLoading } = useQuery({
+    queryKey: ["admin", "sessions", productId],
+    queryFn: () => import("@/lib/sessions-api").then((m) => m.listSessionsForProduct(productId)),
+  });
+  const ids = (sessions ?? []).map((s) => s.id);
+  const { data: counts } = useQuery({
+    queryKey: ["admin", "session-counts", productId, ids.join(",")],
+    queryFn: () => import("@/lib/sessions-api").then((m) => m.countRegistrationsForSessions(ids)),
+    enabled: ids.length > 0,
+  });
+  const [openRegs, setOpenRegs] = useState<string | null>(null);
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin", "sessions", productId] });
+
+  const add = async () => {
+    try {
+      const { createSession } = await import("@/lib/sessions-api");
+      await createSession(productId);
+      toast.success("Sesión creada");
+      refresh();
+    } catch (e) { toast.error((e as Error).message); }
+  };
+
+  return (
+    <div className="rounded-lg border border-purple-500/30 bg-purple-500/5 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-sm font-semibold uppercase tracking-wider">Sesiones agendadas</h3>
+        <Button size="sm" variant="outline" onClick={add}>
+          <Plus className="mr-1 h-3.5 w-3.5" /> Nueva sesión
+        </Button>
+      </div>
+      {isLoading ? (
+        <p className="text-xs text-muted-foreground">Cargando…</p>
+      ) : !sessions || sessions.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Sin sesiones. Agrega una para que la gente pueda registrarse.</p>
+      ) : (
+        <div className="space-y-2">
+          {sessions.map((s) => (
+            <SessionRow
+              key={s.id}
+              session={s}
+              registeredCount={counts?.[s.id] ?? 0}
+              onRefresh={refresh}
+              onViewRegs={() => setOpenRegs(s.id)}
+            />
+          ))}
+        </div>
+      )}
+      {openRegs && <RegistrationsDialog sessionId={openRegs} onClose={() => setOpenRegs(null)} />}
+    </div>
+  );
+}
+
+function SessionRow({
+  session, registeredCount, onRefresh, onViewRegs,
+}: {
+  session: import("@/lib/sessions-api").CourseSession;
+  registeredCount: number;
+  onRefresh: () => void;
+  onViewRegs: () => void;
+}) {
+  const [s, setS] = useState(session);
+  const save = async (patch: Partial<typeof s>) => {
+    const next = { ...s, ...patch };
+    setS(next);
+    try {
+      const { updateSession } = await import("@/lib/sessions-api");
+      await updateSession(s.id, patch);
+    } catch (e) { toast.error((e as Error).message); }
+  };
+  const remove = async () => {
+    if (!confirm("¿Eliminar esta sesión? Se borrarán también los registros.")) return;
+    try {
+      const { deleteSession } = await import("@/lib/sessions-api");
+      await deleteSession(s.id);
+      toast.success("Sesión eliminada");
+      onRefresh();
+    } catch (e) { toast.error((e as Error).message); }
+  };
+
+  // datetime-local needs "YYYY-MM-DDTHH:mm" in LOCAL time
+  const toLocalInput = (iso: string) => {
+    const d = new Date(iso);
+    const off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off * 60_000).toISOString().slice(0, 16);
+  };
+  const fromLocalInput = (v: string) => new Date(v).toISOString();
+
+  return (
+    <div className="rounded-md border border-border/60 bg-card p-3">
+      <div className="grid gap-2 sm:grid-cols-12">
+        <div className="sm:col-span-3">
+          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">Fecha y hora</label>
+          <Input
+            type="datetime-local"
+            value={toLocalInput(s.starts_at)}
+            onChange={(e) => save({ starts_at: fromLocalInput(e.target.value) })}
+          />
+        </div>
+        <div className="sm:col-span-1">
+          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">Min</label>
+          <Input
+            type="number"
+            value={s.duration_minutes}
+            onChange={(e) => save({ duration_minutes: Number(e.target.value) || 60 })}
+          />
+        </div>
+        <div className="sm:col-span-1">
+          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">Cupo</label>
+          <Input
+            type="number"
+            placeholder="∞"
+            value={s.capacity ?? ""}
+            onChange={(e) => save({ capacity: e.target.value ? Number(e.target.value) : null })}
+          />
+        </div>
+        <div className="sm:col-span-4">
+          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">Google Meet URL</label>
+          <Input
+            placeholder="https://meet.google.com/abc-defg-hij"
+            value={s.meet_url ?? ""}
+            onChange={(e) => save({ meet_url: e.target.value || null })}
+          />
+        </div>
+        <div className="sm:col-span-3">
+          <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">Nota (ubicación)</label>
+          <Input
+            value={s.location_note ?? ""}
+            onChange={(e) => save({ location_note: e.target.value || null })}
+          />
+        </div>
+      </div>
+      <div className="mt-2 flex items-center justify-between">
+        <div className="flex items-center gap-4 text-xs">
+          <label className="flex items-center gap-2">
+            <Switch checked={s.is_published} onCheckedChange={(c) => save({ is_published: c })} />
+            Publicada
+          </label>
+          <button onClick={onViewRegs} className="text-primary underline-offset-4 hover:underline">
+            {registeredCount} inscrito{registeredCount === 1 ? "" : "s"}
+            {s.capacity != null && ` / ${s.capacity}`}
+          </button>
+        </div>
+        <button onClick={remove} className="text-muted-foreground hover:text-destructive">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RegistrationsDialog({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin", "registrations", sessionId],
+    queryFn: () => import("@/lib/sessions-api").then((m) => m.listRegistrationsForSession(sessionId)),
+  });
+  return (
+    <div
+      role="dialog"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-2xl border border-border bg-card p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-lg font-bold">Inscritos a la sesión</h3>
+          <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">Cerrar ✕</button>
+        </div>
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">Cargando…</p>
+        ) : !data || data.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aún no hay inscritos.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs uppercase tracking-wider text-muted-foreground">
+              <tr><th className="pb-2">Nombre</th><th className="pb-2">Email</th><th className="pb-2">Teléfono</th><th className="pb-2">Fecha</th></tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {data.map((r) => (
+                <tr key={r.id}>
+                  <td className="py-2">{r.name}</td>
+                  <td className="py-2">{r.email}</td>
+                  <td className="py-2">{r.phone ?? "—"}</td>
+                  <td className="py-2 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("es-MX")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
