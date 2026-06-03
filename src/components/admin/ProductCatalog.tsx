@@ -18,6 +18,7 @@ import {
   listProducts, createProduct, updateProduct, deleteProduct, reorderProducts,
   createVariant, updateVariant, deleteVariant,
   createFeature, updateFeature, deleteFeature,
+  getProductContentUrl, setProductContentUrl,
   slugify,
   type ProductFull, type ProductType, type BillingPeriod, type ProductVariant, type ProductFeature,
 } from "@/lib/catalog-api";
