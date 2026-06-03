@@ -1,24 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, X, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, type ProductFull } from "@/lib/catalog-api";
 import { useAuth } from "@/hooks/use-auth";
-import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
+import { createCheckoutSession } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/precios")({
   head: () => ({
