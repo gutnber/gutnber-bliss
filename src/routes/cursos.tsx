@@ -313,6 +313,76 @@ function CursosPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!registerCourse} onOpenChange={(o) => { if (!o) closeRegister(); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {registeredInfo ? "¡Registro confirmado!" : `Registrarme: ${registerCourse?.title ?? ""}`}
+            </DialogTitle>
+            <DialogDescription>
+              {registeredInfo
+                ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
+                : "Te enviaremos el enlace de Google Meet por correo."}
+            </DialogDescription>
+          </DialogHeader>
+          {registeredInfo ? (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
+              <div className="font-bold">{registeredInfo.title}</div>
+              <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {registerCourse && (sessionsByProduct[registerCourse.id]?.length ?? 0) > 1 && (
+                <div className="space-y-1">
+                  <Label>Elige la fecha</Label>
+                  <select
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    value={registerSessionId}
+                    onChange={(e) => setRegisterSessionId(e.target.value)}
+                  >
+                    {sessionsByProduct[registerCourse.id].map((s) => (
+                      <option key={s.id} value={s.id}>{formatSessionDate(s.starts_at)}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label htmlFor="reg-name">Nombre</Label>
+                <Input id="reg-name" value={regName} onChange={(e) => setRegName(e.target.value)} autoFocus />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="reg-email">Correo</Label>
+                <Input id="reg-email" type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="reg-phone">Teléfono (opcional)</Label>
+                <Input id="reg-phone" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            {registeredInfo ? (
+              <Button onClick={closeRegister}>Listo</Button>
+            ) : (
+              <>
+                <Button variant="outline" onClick={closeRegister}>Cancelar</Button>
+                <Button onClick={submitRegister} disabled={registering}>
+                  {registering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Confirmar registro
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+}
+
+function formatSessionDate(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", {
+    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(iso)).toUpperCase();
 }
