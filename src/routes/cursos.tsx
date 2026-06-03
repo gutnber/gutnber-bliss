@@ -52,14 +52,10 @@ function priceLabel(c: ProductFull) {
 
 function CursosPage() {
   const { isAdmin, user } = useAuth();
+  const navigate = useNavigate();
   const checkout = useServerFn(createCheckoutSession);
-  const guestCheckout = useServerFn(createGuestCheckoutSession);
   const register = useServerFn(registerForSession);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [guestProduct, setGuestProduct] = useState<ProductFull | null>(null);
-  const [guestEmail, setGuestEmail] = useState("");
-  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
   const [registerCourse, setRegisterCourse] = useState<ProductFull | null>(null);
   const [registerSessionId, setRegisterSessionId] = useState<string>("");
   const [regName, setRegName] = useState("");
@@ -90,8 +86,6 @@ function CursosPage() {
   }, [sessions]);
 
   const goToStripe = (url: string) => {
-    setCheckoutUrl(url);
-    setRedirecting(true);
     window.location.assign(url);
   };
 
@@ -111,31 +105,11 @@ function CursosPage() {
     const v = defaultVariant(course);
     if (!v) return;
     if (!user) {
-      setGuestProduct(course);
+      toast.info("Crea tu cuenta o inicia sesión para continuar.");
+      navigate({ to: "/login", search: { redirect: "/cursos" } });
       return;
     }
     await startCheckout(v.id, course.id);
-  };
-
-  const submitGuestCheckout = async () => {
-    if (!guestProduct) return;
-    const v = defaultVariant(guestProduct);
-    if (!v) return;
-    const email = guestEmail.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      toast.error("Ingresa un correo válido");
-      return;
-    }
-    setCheckoutUrl(null);
-    setLoadingId(guestProduct.id);
-    try {
-      const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url) goToStripe(url);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoadingId(null);
-    }
   };
 
   const openRegister = (course: ProductFull) => {
