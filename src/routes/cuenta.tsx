@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, ExternalLink, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, ExternalLink, CheckCircle2, XCircle, CalendarDays, Video } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   listMySubscriptions,
   createBillingPortalSession,
 } from "@/lib/billing.functions";
+import { listMyCourseRegistrations } from "@/lib/sessions.functions";
 
 const searchSchema = z.object({
   status: z.enum(["success", "cancelled"]).optional(),
@@ -68,6 +69,12 @@ function AccountPage() {
     queryFn: () => fetchSubs(),
     enabled: hasUser === true,
   });
+  const fetchCourses = useServerFn(listMyCourseRegistrations);
+  const { data: coursesData, isLoading: coursesLoading } = useQuery({
+    queryKey: ["my-course-registrations"],
+    queryFn: () => fetchCourses(),
+    enabled: hasUser === true,
+  });
 
   if (hasUser === false && status === "success") {
     return (
@@ -99,13 +106,33 @@ function AccountPage() {
   };
 
   const subs = (data?.subscriptions ?? []) as SubRow[];
+  const registrations = (coursesData?.registrations ?? []) as RegRow[];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold tracking-tight">Mi cuenta</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Gestiona tu suscripción y método de pago.
+        Gestiona tus cursos, suscripción y método de pago.
       </p>
+
+      <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
+        <h2 className="text-lg font-semibold">Mis cursos</h2>
+        {coursesLoading ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : registrations.length === 0 ? (
+          <p className="mt-6 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+            Aún no estás registrado en cursos.
+          </p>
+        ) : (
+          <div className="mt-6 space-y-3">
+            {registrations.map((r) => (
+              <RegistrationRow key={r.id} reg={r} />
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
         <div className="flex items-center justify-between gap-4">
@@ -136,6 +163,51 @@ function AccountPage() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+interface RegRow {
+  id: string;
+  status: string;
+  created_at: string;
+  course_sessions?: {
+    id: string;
+    starts_at: string;
+    duration_minutes: number;
+    meet_url: string | null;
+    location_note: string | null;
+    products?: { id: string; title: string; slug: string } | null;
+  } | null;
+}
+
+function RegistrationRow({ reg }: { reg: RegRow }) {
+  const s = reg.course_sessions;
+  const title = s?.products?.title ?? "Curso";
+  const upcoming = s ? new Date(s.starts_at).getTime() > Date.now() : false;
+  return (
+    <div className="rounded-xl border border-border/60 bg-background p-4">
+      <div className="flex items-center gap-2">
+        <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+        <h3 className="font-semibold">{title}</h3>
+        <Badge variant={upcoming ? "default" : "secondary"}>{upcoming ? "próximo" : "pasado"}</Badge>
+      </div>
+      {s && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <CalendarDays className="h-3.5 w-3.5" />
+          {new Date(s.starts_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" })} · {s.duration_minutes} min
+        </p>
+      )}
+      {s?.meet_url && upcoming && (
+        <a
+          href={s.meet_url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline"
+        >
+          <Video className="h-3.5 w-3.5" /> Unirme por Google Meet
+        </a>
+      )}
     </div>
   );
 }

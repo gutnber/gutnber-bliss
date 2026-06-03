@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
 import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
 
@@ -10,6 +11,45 @@ const RegisterSchema = z.object({
   email: z.string().trim().email().max(320),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
 });
+
+/* -------- USER: list own course registrations -------- */
+export const listMyCourseRegistrations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId, claims } = context;
+    const email = ((claims as { email?: string }).email ?? "").toLowerCase();
+    const orFilter = email
+      ? `user_id.eq.${userId},email.eq.${email}`
+      : `user_id.eq.${userId}`;
+    const { data: regs, error } = await supabaseAdmin
+      .from("course_registrations")
+      .select("id, session_id, name, email, status, created_at")
+      .or(orFilter)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    const sessionIds = Array.from(new Set((regs ?? []).map((r) => r.session_id).filter(Boolean)));
+    if (sessionIds.length === 0) return { registrations: [] };
+    const { data: sessions } = await supabaseAdmin
+      .from("course_sessions")
+      .select("id, starts_at, duration_minutes, meet_url, location_note, product_id")
+      .in("id", sessionIds);
+    const productIds = Array.from(new Set((sessions ?? []).map((s) => s.product_id).filter(Boolean)));
+    const { data: products } = productIds.length
+      ? await supabaseAdmin.from("products").select("id, title, slug").in("id", productIds)
+      : { data: [] as Array<{ id: string; title: string; slug: string }> };
+    const sessionMap = new Map((sessions ?? []).map((s) => [s.id, s]));
+    const productMap = new Map((products ?? []).map((p) => [p.id, p]));
+    const registrations = (regs ?? []).map((r) => {
+      const s = sessionMap.get(r.session_id);
+      return {
+        ...r,
+        course_sessions: s
+          ? { ...s, products: productMap.get(s.product_id) ?? null }
+          : null,
+      };
+    });
+    return { registrations };
+  });
 
 export const registerForSession = createServerFn({ method: "POST" })
   .inputValidator((input) => RegisterSchema.parse(input))
