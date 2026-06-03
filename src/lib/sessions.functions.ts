@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
 import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
 
@@ -10,6 +11,24 @@ const RegisterSchema = z.object({
   email: z.string().trim().email().max(320),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
 });
+
+/* -------- USER: list own course registrations -------- */
+export const listMyCourseRegistrations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId, claims } = context;
+    const email = ((claims as { email?: string }).email ?? "").toLowerCase();
+    const orFilter = email
+      ? `user_id.eq.${userId},email.eq.${email}`
+      : `user_id.eq.${userId}`;
+    const { data, error } = await supabaseAdmin
+      .from("course_registrations")
+      .select("id, session_id, name, email, status, created_at, course_sessions(id, starts_at, duration_minutes, meet_url, location_note, product_id, products(id, title, slug))")
+      .or(orFilter)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return { registrations: data ?? [] };
+  });
 
 export const registerForSession = createServerFn({ method: "POST" })
   .inputValidator((input) => RegisterSchema.parse(input))
