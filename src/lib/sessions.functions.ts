@@ -13,16 +13,22 @@ const RegisterSchema = z.object({
 export const registerForSession = createServerFn({ method: "POST" })
   .inputValidator((input) => RegisterSchema.parse(input))
   .handler(async ({ data }) => {
-    // Load session + product
+    // Load session
     const { data: session, error: sessionErr } = await supabaseAdmin
       .from("course_sessions")
-      .select("*, products(title, is_visible)")
+      .select("*")
       .eq("id", data.sessionId)
       .single();
     if (sessionErr || !session) throw new Error("Sesión no encontrada");
     if (!session.is_published) throw new Error("Esta sesión no está abierta a registro");
-    const product = session.products as { title: string; is_visible: boolean } | null;
-    if (!product?.is_visible) throw new Error("Este curso no está disponible");
+
+    const { data: product, error: productErr } = await supabaseAdmin
+      .from("products")
+      .select("title, is_visible")
+      .eq("id", session.product_id)
+      .single();
+    if (productErr || !product) throw new Error("Curso no encontrado");
+    if (!product.is_visible) throw new Error("Este curso no está disponible");
 
     // Capacity check
     if (session.capacity != null) {
