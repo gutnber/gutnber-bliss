@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /cuenta
+Disallow: /login
+Disallow: /api/
+
+Sitemap: https://www.gutnber.com/sitemap.xml
