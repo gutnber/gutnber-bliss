@@ -95,8 +95,12 @@ function Index() {
 
       {/* INTRO / HERO */}
       {visible("hero") && (
-        <HeroSlider hero={hero} freeCourse={courses_.find((c) => c.product_variants?.some((v) => v.billing_period === "free"))} />
+        <HeroSlider
+          heroSubtitle={hero?.subtitle ?? null}
+          freeCourse={courses_.find((c) => c.variants.some((v) => v.billing_period === "free")) ?? null}
+        />
       )}
+
 
 
       {/* MARQUEE — tech tags */}
