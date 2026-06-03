@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import henryPhoto from "@/assets/henry.png";
