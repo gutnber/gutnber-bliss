@@ -1,32 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Database } from "@/integrations/supabase/types";
 import { getStripe, getSiteUrl } from "./stripe.server";
 import { assertAdmin } from "./billing.server";
 
 const BillingPeriodEnum = z.enum(["monthly", "annual", "one_time", "free", "quote"]);
 
-let _publicSupabase: ReturnType<typeof createClient<Database>> | undefined;
 
-function getPublicSupabase() {
-  if (_publicSupabase) return _publicSupabase;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    const missing = [
-      ...(!url ? ["SUPABASE_URL"] : []),
-      ...(!key ? ["SUPABASE_PUBLISHABLE_KEY"] : []),
-    ];
-    throw new Error(`Falta configuración pública de Supabase: ${missing.join(", ")}`);
-  }
-  _publicSupabase = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-  });
-  return _publicSupabase;
-}
 
 /* -------- PUBLIC: Checkout for a variant -------- */
 
@@ -105,78 +86,6 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     return { url: session.url };
   });
 
-/* -------- PUBLIC: Guest checkout (no auth required) -------- */
-
-export const createGuestCheckoutSession = createServerFn({ method: "POST" })
-  .inputValidator((input) =>
-    z
-      .object({
-        variantId: z.string().uuid(),
-        email: z.string().trim().email().max(320),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data }) => {
-    const stripe = getStripe();
-    const supabase = getPublicSupabase();
-    const email = data.email.toLowerCase();
-
-    const { data: variant, error } = await supabase
-      .from("product_variants")
-      .select("*, products(*)")
-      .eq("id", data.variantId)
-      .single();
-    if (error || !variant) throw new Error("Variante no encontrada");
-
-    const period = BillingPeriodEnum.parse(variant.billing_period);
-    if (period === "free" || period === "quote") {
-      throw new Error("Este servicio no tiene checkout directo.");
-    }
-    if (!variant.stripe_price_id && (!variant.price_mxn || variant.price_mxn <= 0)) {
-      throw new Error("Este servicio no tiene precio configurado para checkout.");
-    }
-
-    const mode: "subscription" | "payment" = period === "one_time" ? "payment" : "subscription";
-    const product = variant.products as { title?: string; description?: string | null } | null;
-    const lineItem = variant.stripe_price_id
-      ? { price: variant.stripe_price_id, quantity: 1 }
-      : {
-          price_data: {
-            currency: "mxn",
-            product_data: {
-              name: product?.title ?? "Servicio Gutnber",
-              description: product?.description ?? undefined,
-              metadata: { product_id: variant.product_id },
-            },
-            unit_amount: (variant.price_mxn ?? 0) * 100,
-            recurring:
-              period === "monthly"
-                ? { interval: "month" as const }
-                : period === "annual"
-                  ? { interval: "year" as const }
-                  : undefined,
-          },
-          quantity: 1,
-        };
-
-    const siteUrl = getSiteUrl();
-    const session = await stripe.checkout.sessions.create({
-      mode,
-      customer_email: email,
-      ...(mode === "payment" ? { customer_creation: "always" as const } : {}),
-      line_items: [lineItem],
-      success_url: `${siteUrl}/cuenta?status=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl}/precios?status=cancelled`,
-      allow_promotion_codes: true,
-      metadata: {
-        product_id: variant.product_id,
-        variant_id: variant.id,
-        guest_email: email,
-      },
-    });
-
-    return { url: session.url };
-  });
 
 /* -------- PUBLIC: open billing portal -------- */
 

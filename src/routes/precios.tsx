@@ -1,24 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, X, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, type ProductFull } from "@/lib/catalog-api";
 import { useAuth } from "@/hooks/use-auth";
-import { createCheckoutSession, createGuestCheckoutSession } from "@/lib/billing.functions";
+import { createCheckoutSession } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/precios")({
   head: () => ({
@@ -65,17 +55,11 @@ function formatPrice(p: ProductFull) {
 
 function PreciosPage() {
   const { isAdmin, user } = useAuth();
+  const navigate = useNavigate();
   const checkout = useServerFn(createCheckoutSession);
-  const guestCheckout = useServerFn(createGuestCheckoutSession);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [guestPlan, setGuestPlan] = useState<ProductFull | null>(null);
-  const [guestEmail, setGuestEmail] = useState("");
-  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
 
   const goToStripe = (url: string) => {
-    setCheckoutUrl(url);
-    setRedirecting(true);
     window.location.assign(url);
   };
 
@@ -95,31 +79,11 @@ function PreciosPage() {
     const v = plan.variants.find((x) => x.is_default) ?? plan.variants[0];
     if (!v) return;
     if (!user) {
-      setGuestPlan(plan);
+      toast.info("Crea tu cuenta o inicia sesión para continuar.");
+      navigate({ to: "/login", search: { redirect: "/precios" } });
       return;
     }
     await startCheckout(v.id, plan.id);
-  };
-
-  const submitGuestCheckout = async () => {
-    if (!guestPlan) return;
-    const v = guestPlan.variants.find((x) => x.is_default) ?? guestPlan.variants[0];
-    if (!v) return;
-    const email = guestEmail.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      toast.error("Ingresa un correo válido");
-      return;
-    }
-    setCheckoutUrl(null);
-    setLoadingId(guestPlan.id);
-    try {
-      const { url } = await guestCheckout({ data: { variantId: v.id, email } });
-      if (url) goToStripe(url);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoadingId(null);
-    }
   };
 
 
@@ -228,53 +192,6 @@ function PreciosPage() {
           </div>
         </FadeIn>
       )}
-
-      <Dialog open={!!guestPlan} onOpenChange={(open) => { if (!open && !redirecting) { setGuestPlan(null); setGuestEmail(""); setCheckoutUrl(null); } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{redirecting ? "Redirigiendo a Stripe…" : "Continuar con tu compra"}</DialogTitle>
-            <DialogDescription>
-              {redirecting
-                ? "Te estamos llevando a la pasarela segura de Stripe para completar el pago."
-                : "Ingresa tu correo para procesar el pago. Después te enviaremos un enlace para activar tu cuenta."}
-            </DialogDescription>
-          </DialogHeader>
-          {redirecting ? (
-            <div className="flex flex-col items-center gap-3 py-4">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              {checkoutUrl && (
-                <a href={checkoutUrl} className="text-sm font-medium text-primary underline underline-offset-4">
-                  Si no se abre automáticamente, haz clic aquí
-                </a>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Label htmlFor="guest-email">Correo electrónico</Label>
-              <Input
-                id="guest-email"
-                type="email"
-                placeholder="tu@correo.com"
-                value={guestEmail}
-                onChange={(e) => setGuestEmail(e.target.value)}
-                autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter") submitGuestCheckout(); }}
-              />
-            </div>
-          )}
-          {!redirecting && (
-            <DialogFooter>
-              <Button variant="outline" onClick={() => { setGuestPlan(null); setGuestEmail(""); }}>
-                Cancelar
-              </Button>
-              <Button onClick={submitGuestCheckout} disabled={loadingId === guestPlan?.id}>
-                {loadingId === guestPlan?.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Ir a pagar
-              </Button>
-            </DialogFooter>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
