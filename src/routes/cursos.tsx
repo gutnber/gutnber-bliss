@@ -21,6 +21,7 @@ import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api"
 import { useAuth } from "@/hooks/use-auth";
 import { createCheckoutSession } from "@/lib/billing.functions";
 import { registerForSession } from "@/lib/sessions.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/cursos")({
   head: () => ({
@@ -114,9 +115,8 @@ function CursosPage() {
 
   const openRegister = (course: ProductFull) => {
     const upcoming = sessionsByProduct[course.id] ?? [];
-    if (upcoming.length === 0) return;
     setRegisterCourse(course);
-    setRegisterSessionId(upcoming[0].id);
+    setRegisterSessionId(upcoming[0]?.id ?? "");
     setRegName(user?.user_metadata?.display_name ?? "");
     setRegEmail(user?.email ?? "");
     setRegPhone("");
@@ -133,16 +133,30 @@ function CursosPage() {
   };
 
   const submitRegister = async () => {
-    if (!registerSessionId) return;
     const name = regName.trim();
     const email = regEmail.trim();
     if (name.length < 1) { toast.error("Ingresa tu nombre"); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error("Ingresa un correo válido"); return; }
     setRegistering(true);
     try {
-      const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
-      setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
-      toast.success("¡Registro confirmado! Revisa tu correo.");
+      if (registerSessionId) {
+        const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
+        setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
+        toast.success("¡Registro confirmado! Revisa tu correo.");
+      } else if (registerCourse) {
+        const { error } = await supabase.from("leads").insert({
+          name,
+          email,
+          phone: regPhone.trim() || null,
+          message: `Interés en curso: ${registerCourse.title}`,
+          interested_in: registerCourse.title,
+          source: "course_interest",
+          status: "new",
+        });
+        if (error) throw new Error("No se pudo registrar tu interés. Intenta de nuevo.");
+        setRegisteredInfo({ title: registerCourse.title, startsAt: "" });
+        toast.success("¡Listo! Te avisaremos cuando abra la próxima fecha.");
+      }
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -231,11 +245,15 @@ function CursosPage() {
                       {loadingId === c.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                       Comprar curso <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
-                  ) : (
+                  ) : isQuote ? (
                     <Button asChild className="mt-6 w-full" variant="outline">
                       <Link to="/contacto">
-                        {isQuote ? "Cotizar" : "Acceder"} <ArrowRight className="ml-2 h-4 w-4" />
+                        Cotizar <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
+                    </Button>
+                  ) : (
+                    <Button onClick={() => openRegister(c)} className="mt-6 w-full">
+                      Registrarme gratis <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   )}
                 </div>
@@ -253,14 +271,20 @@ function CursosPage() {
             </DialogTitle>
             <DialogDescription>
               {registeredInfo
-                ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
-                : "Te enviaremos el enlace de Google Meet por correo."}
+                ? registeredInfo.startsAt
+                  ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
+                  : `Guardamos tus datos. Te avisaremos en cuanto abra la próxima fecha.`
+                : registerSessionId
+                  ? "Te enviaremos el enlace de Google Meet por correo."
+                  : "Aún no hay una fecha programada. Déjanos tus datos y te avisamos cuando abra."}
             </DialogDescription>
           </DialogHeader>
           {registeredInfo ? (
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
               <div className="font-bold">{registeredInfo.title}</div>
-              <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
+              {registeredInfo.startsAt && (
+                <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
