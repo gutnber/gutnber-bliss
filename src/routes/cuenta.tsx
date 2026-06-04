@@ -79,6 +79,14 @@ function AccountPage() {
     queryFn: () => fetchCourses(),
     enabled: hasUser === true,
   });
+  const fetchInterests = useServerFn(listMyCourseInterests);
+  const { data: interestsData, isLoading: interestsLoading } = useQuery({
+    queryKey: ["my-course-interests"],
+    queryFn: () => fetchInterests(),
+    enabled: hasUser === true,
+  });
+  const cancelInterestFn = useServerFn(cancelInterest);
+  const queryClient = useQueryClient();
 
   if (hasUser === false && status === "success") {
     return (
