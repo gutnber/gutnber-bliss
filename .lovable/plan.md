@@ -1,64 +1,49 @@
-## Diagnóstico
+## Arreglar SSL Error 525 en `gutnber.com` (apex)
 
-Después de mirar la base de datos y el código:
+El error **525 (SSL handshake failed)** ocurre porque el dominio raíz `gutnber.com` no está conectado correctamente en Lovable, por lo que no tiene certificado SSL emitido. Solo `www.gutnber.com` está activo. Esto es 100% configuración de dominio — **no hay cambios de código**.
 
-1. **No hay sesiones de curso publicadas** en `course_sessions` (la tabla está vacía). Por eso ambos cursos muestran "Avísame cuando haya fecha" en lugar de "Registrarme gratis". El curso "Comprame un cafe" muestra "Comprar curso" (es de pago).
-2. **`course_interests` y `course_registrations` están vacíos** — al hacer login con Google volviste a `/cursos`, pero el auto‑enroll falla en silencio (los errores en `enrollFlow` solo se muestran con `toast.error`, y si la query de cursos no terminó de cargar cuando regresas, el efecto ya se "consumió" sin disparar nada útil).
-3. **El admin panel no muestra usuarios nuevos** — simplemente no existe esa vista. Solo hay Contactos (leads), Productos, Secciones, Bloques y Suscripciones.
-4. **No hay correo cuando alguien se registra** — ni a ti como admin (registro de curso, interés, suscripción, nuevo usuario), ni notificación de "alguien nuevo creó cuenta".
+Como el dominio primario será `www.gutnber.com`, el apex solo necesita redirigir hacia `www`.
 
-## Plan
+### Pasos a ejecutar (tú, en Lovable + tu registrador)
 
-### 1. Hacer que "Registrarme / Avísame / Comprar" SIEMPRE haga algo visible
+#### 1. Conectar el apex en Lovable
+- En Lovable: **Project Settings → Project → Domains → Connect Domain**.
+- Escribir: `gutnber.com` (sin `www`).
+- NO marcar la opción de "Cloudflare proxy" (estás en otro registrador).
+- Lovable mostrará los registros DNS necesarios (un registro A y un TXT de verificación).
 
-`src/routes/cursos.tsx`
-- Persistir la intención en `sessionStorage` antes de OAuth (`pending_enroll = {productId, intentBuy}`), así no depende del query string que Google a veces pierde.
-- En el `useEffect` de auto‑enroll: esperar a que `courses` Y `sessions` estén cargados antes de disparar, mostrar toast de progreso, y si falla, mostrar `toast.error` con el mensaje real (hoy se traga el error y limpia la URL).
-- Loggear `console.error` en el `catch` para tener rastro en Network/Console.
+#### 2. Configurar DNS en tu registrador
+Ir al panel DNS de tu registrador y crear/verificar estos registros:
 
-### 2. Notificar por correo a admin en cada acción
+```text
+Type: A     Name: @           Value: 185.158.133.1     TTL: Auto
+Type: A     Name: www         Value: 185.158.133.1     TTL: Auto   (ya debe existir)
+Type: TXT   Name: _lovable    Value: <el que muestra Lovable>
+```
 
-Crear `src/lib/emails/notify-admin.server.ts` que envíe a `CONTACT_NOTIFY_TO` usando el mismo cliente Resend ya configurado.
+Eliminar cualquier registro A o AAAA viejo en `@` que apunte a otra IP (causa común del 525). Si hay un registro CNAME en `@`, eliminarlo — el apex debe ser A record.
 
-Disparar desde:
-- `src/lib/sessions.functions.ts` → `registerForSession` (nuevo registro en sesión)
-- `src/lib/sessions.functions.ts` → `registerInterest` (nuevo interés en curso)
-- `src/lib/billing.functions.ts` → al confirmar suscripción en el webhook de Stripe
-- **Nuevo usuario registrado**: agregar `INSERT` opcional en `public.leads` con `source='signup'` dentro del trigger `handle_new_user`, y disparar la notificación desde un server route público `/api/public/notify-new-user` llamado por un Supabase Auth Hook (o más simple: usar `pg_net` desde el trigger para hacer POST al server route).
+#### 3. Marcar `www.gutnber.com` como Primary
+- En Lovable → Domains, abrir el menú **⋯** de `www.gutnber.com` y seleccionar **Set as Primary**.
+- Esto hará que `gutnber.com` redirija automáticamente a `www.gutnber.com` una vez activo.
 
-  **Opción simple recomendada**: en `handle_new_user`, insertar también una fila en `leads` (`source='signup'`, `name=display_name`, `email=NEW.email`). Así aparece en `/admin/leads` automáticamente y, si quieres correo, podemos agregar después un Edge Function llamado por `pg_net`.
+#### 4. Esperar verificación y emisión SSL
+- Estado pasa por: **Verifying → Setting up → Active**.
+- Normalmente toma 10–30 minutos, máximo 72h.
+- Verificar propagación en https://dnschecker.org buscando `gutnber.com` tipo A.
 
-### 3. Vista de Usuarios en admin
+#### 5. Verificación final
+- Visitar `https://gutnber.com` — debe redirigir a `https://www.gutnber.com` sin error SSL.
+- Visitar `http://gutnber.com` — debe forzar HTTPS y redirigir.
 
-Crear `src/routes/admin.users.tsx` que liste perfiles (`profiles` + email desde `auth.users` vía un server function con `supabaseAdmin`), con columnas: nombre, email, rol, fecha de alta, # cursos registrados, # intereses, # suscripciones activas.
+### Qué necesito de ti para confirmar
 
-Agregar tarjeta "Usuarios" en `src/routes/admin.index.tsx` y enlace en el sidebar de `src/routes/admin.tsx`.
+Antes de marcar esto como hecho, dime:
+- ¿Qué registrador usas exactamente? (GoDaddy, Namecheap, Squarespace, Hostinger, etc.) — así te doy capturas/pasos específicos del panel.
+- ¿Puedes mandarme los registros DNS actuales del apex `@` que aparecen en tu registrador? (un screenshot del panel DNS basta).
 
-Crear `src/lib/admin-users.functions.ts` con:
-- `listAllUsers` (admin only, paginado)
-- middleware que verifica `has_role(userId, 'admin')`
+### Notas
 
-### 4. Asegurar que /cuenta refleje los datos al instante
-
-`src/routes/cuenta.tsx`
-- Tras volver de OAuth/registro, invalidar `["my-course-registrations"]` y `["my-course-interests"]` al montar.
-- Mostrar el email del usuario y un mensaje "Hola, {nombre}" para que se vea que la cuenta sí existe aunque no haya registros aún.
-
-### 5. (Bonus opcional, mismo turno)
-
-Crear al menos una `course_session` de prueba para el curso Hermes desde el admin de catálogo, o agregar un botón rápido en `/admin/catalog` para "Agregar próxima sesión" — para que los usuarios vean "Registrarme gratis" en lugar de solo "Avísame".
-
-## Archivos a tocar
-
-- `src/routes/cursos.tsx` — persistir intent en sessionStorage, esperar a sessions, mostrar errores
-- `src/lib/sessions.functions.ts` — notificar admin
-- `src/lib/billing.functions.ts` — notificar admin en activación de sub
-- `src/lib/emails/notify-admin.server.ts` — **nuevo**
-- `src/lib/admin-users.functions.ts` — **nuevo**
-- `src/routes/admin.users.tsx` — **nuevo**
-- `src/routes/admin.index.tsx` — nueva tarjeta Usuarios
-- `src/routes/admin.tsx` — nuevo link en sidebar
-- `src/routes/cuenta.tsx` — saludo + invalidación al montar
-- Migración SQL: extender `handle_new_user` para insertar fila en `leads` con `source='signup'`
-
-¿Le doy? Si prefieres dejar el bonus (#5) para después, dímelo y empiezo con 1‑4.
+- No requiere desplegar ni cambiar código.
+- Si después de 2h el estado sigue en "Verifying", suele ser un registro A viejo del apex apuntando a otra IP — eliminarlo y esperar.
+- El TXT `_lovable` es de verificación de propiedad; puede eliminarse después de que el dominio esté Active, pero es seguro dejarlo.
