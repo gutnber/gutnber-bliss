@@ -1,53 +1,71 @@
-## Goal
+## Objetivo
 
-Close the `product_content_no_user_select_policy` finding by ensuring every buyer is an authenticated user, and add an RLS SELECT policy on `product_content` so paying subscribers (and only them) can read their content URL — no admin bypass required.
+Cuando un usuario haga clic en "Registrarme" en un curso:
 
-## Changes
+1. Si no está logueado → flujo de Google OAuth.
+2. Al volver, registrarlo automáticamente (sin formulario de nombre/correo/teléfono).
+3. Llevarlo a **Mi cuenta**, donde verá el curso listado:
+   - Si hay sesión próxima → tarjeta normal con fecha y Meet link (ya existe).
+   - Si **no** hay sesión programada → tarjeta con "Fechas próximamente · Te avisaremos por correo".
 
-### 1. Remove guest checkout
+## Cambios
 
-- `src/lib/billing.functions.ts`: delete `createGuestCheckoutSession`.
-- `src/routes/precios.tsx` and `src/routes/cursos.tsx`:
-  - Remove the guest-email dialog and `guestCheckout` wiring.
-  - When an unauthenticated visitor clicks "Comprar / Suscribirme", redirect to `/auth?redirect=<current-path>` instead of opening the guest dialog.
-- `src/routes/auth.tsx` (or current login route): after successful sign-in / sign-up, honor `redirect` query param so users return to pricing/courses and complete checkout in one click.
+### 1. Base de datos — nueva tabla `course_interests`
 
-No copy/marketing change — only the dialog goes away.
-
-### 2. Database migration
-
-Add a subscriber-gated SELECT policy on `product_content`:
+`course_registrations.session_id` es NOT NULL, así que para "interés sin fecha" creamos una tabla separada:
 
 ```text
-- Keep existing admin ALL policy and service_role grant.
-- GRANT SELECT ON public.product_content TO authenticated.
-- New policy "Subscribers can read their product content" FOR SELECT TO authenticated USING (
-    EXISTS (
-      SELECT 1 FROM public.subscriptions s
-      WHERE s.user_id = auth.uid()
-        AND s.product_id = product_content.product_id
-        AND s.status IN ('active','trialing')
-    )
-  )
+course_interests
+  id uuid pk
+  product_id uuid -> products(id) on delete cascade
+  user_id uuid -> auth.users(id) on delete cascade
+  email text
+  created_at timestamptz
+  unique (product_id, user_id)
 ```
 
-(Confirmed `subscriptions` has `user_id`, `product_id`, `status` — schema already in place.)
+RLS:
+- `select`/`insert`/`delete` propios: `user_id = auth.uid()`
+- admins gestionan todo vía `has_role`
+- GRANT a `authenticated` y `service_role`
 
-### 3. Buyer-facing content delivery (thin)
+### 2. Server functions (`src/lib/sessions.functions.ts`)
 
-- Add `getMyProductContentUrl(productId)` server fn in `src/lib/catalog-api.functions.ts` (new file or existing) using `requireSupabaseAuth` — reads via the user-scoped supabase client, so RLS enforces ownership. Returns `{ contentUrl: string | null }`.
-- No UI page is added in this task; the function is the canonical read path so future "My content" pages never need `supabaseAdmin`.
+- `registerInterest({ productId })` — protegida con `requireSupabaseAuth`; upsert en `course_interests` con `user_id` y `email` del JWT. Envía correo "te avisaremos" al usuario y notificación interna a `ayuda@gutnber.com`.
+- Ampliar `listMyCourseRegistrations` (o añadir `listMyCourses`) para devolver también los `course_interests` del usuario con el producto asociado.
 
-### 4. Webhook safety
+### 3. Flujo en `/cursos` (`src/routes/cursos.tsx`)
 
-`stripe-webhook.ts` already links `customers` to `user_id` by email via the `handle_new_user` trigger. Since guest checkout is gone, every successful payment now corresponds to an authenticated `user_id`. No webhook code change needed; verify by reading once.
+Reemplazar el diálogo de registro por un "un clic":
 
-### 5. Close the finding
+- Botón "Registrarme":
+  - Sin sesión → `signInWithOAuth('google', { redirectTo: /cursos?enroll=<courseId> })`.
+  - Con sesión:
+    - Si el curso tiene **una** próxima fecha y tenemos nombre+email → `registerForSession` directo (ya existe).
+    - Si tiene varias fechas → mini selector de fecha (solo `<select>`, sin pedir datos personales, los tomamos del perfil Google).
+    - Si **no** hay fechas → `registerInterest({ productId })`.
+  - Tras éxito en cualquier caso → `navigate({ to: "/cuenta" })` con toast de confirmación.
+- Manejar `?enroll=<courseId>` al cargar la página: si el usuario ya está logueado, ejecutar la misma lógica automáticamente y limpiar el search param.
+- Eliminar todo el Dialog actual de nombre/correo/teléfono (el formulario se mantiene únicamente como fallback admin si hace falta; por defecto se elimina).
 
-Mark `product_content_no_user_select_policy` as fixed with an explanation pointing at the new RLS policy + auth-required checkout, and update `@security-memory` to record: "product_content reads must be RLS-gated by active subscription; never re-introduce guest checkout for purchased-content products."
+### 4. Mi cuenta (`src/routes/cuenta.tsx`)
 
-## Out of scope
+- Sección "Mis cursos" ahora muestra dos grupos (o una sola lista combinada):
+  - Registros con fecha (actual `RegistrationRow`).
+  - Intereses sin fecha: tarjeta con título del curso, badge "Próximamente" y texto "Te avisaremos por correo cuando abramos fechas". Botón secundario "Cancelar interés" (delete).
 
-- Adding "My purchased content" UI page (separate task).
-- Changing the existing admin ProductCatalog editor.
-- Leaked password protection toggle (user-side Supabase setting).
+### 5. Login (`src/routes/login.tsx`)
+
+Verificar que el redirect tras OAuth respete el `redirect` search param y propague a `/cursos?enroll=...` cuando aplique. Si no, ajustar para pasar `redirectTo` completo a Supabase.
+
+## Notas técnicas
+
+- Google OAuth debe estar habilitado en Supabase Auth → Providers (ya en uso).
+- Para `course_interests`, GRANT explícito a `authenticated` (el template no concede por defecto).
+- Email de aviso reutiliza `send-session-confirmation.server.ts` con plantilla "interés registrado" o se añade `send-interest-confirmation.server.ts`.
+
+## Lo que NO cambia
+
+- Pagos / Stripe / suscripciones.
+- Lógica de sesiones existentes ni el panel admin de cursos.
+- Tabla `leads` (esa sigue siendo para el formulario de contacto).
