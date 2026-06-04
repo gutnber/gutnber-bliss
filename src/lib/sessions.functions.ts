@@ -1,10 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
 import { notifyAdmin } from "./emails/notify-admin.server";
 import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
+
+async function tryGetUserIdFromRequest(): Promise<string | null> {
+  try {
+    const req = getRequest();
+    const auth = req?.headers?.get("authorization");
+    if (!auth || !auth.startsWith("Bearer ")) return null;
+    const token = auth.slice("Bearer ".length).trim();
+    if (!token) return null;
+    const { data } = await supabaseAdmin.auth.getUser(token);
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+import { sendSessionAvailableEmail } from "./emails/send-session-available.server";
 
 const RegisterSchema = z.object({
   sessionId: z.string().uuid(),
@@ -153,6 +170,8 @@ export const listMyCourseRegistrations = createServerFn({ method: "GET" })
 export const registerForSession = createServerFn({ method: "POST" })
   .inputValidator((input) => RegisterSchema.parse(input))
   .handler(async ({ data }) => {
+    const userId = await tryGetUserIdFromRequest();
+
     // Load session
     const { data: session, error: sessionErr } = await supabaseAdmin
       .from("course_sessions")
@@ -189,6 +208,7 @@ export const registerForSession = createServerFn({ method: "POST" })
       email: data.email.toLowerCase(),
       phone: data.phone && data.phone.trim() ? data.phone.trim() : null,
       status: "confirmed",
+      user_id: userId,
     });
     if (insertErr) throw new Error(insertErr.message);
 
@@ -269,3 +289,90 @@ export const registerForSession = createServerFn({ method: "POST" })
       startsAt: session.starts_at,
     };
   });
+
+/* -------- ADMIN: notify interested users about a newly published session -------- */
+async function assertAdmin(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("No autorizado");
+}
+
+const NotifySchema = z.object({
+  sessionId: z.string().uuid(),
+});
+
+export const notifyInterestedForSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => NotifySchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+
+    const { data: session, error: sessionErr } = await supabaseAdmin
+      .from("course_sessions")
+      .select("*")
+      .eq("id", data.sessionId)
+      .single();
+    if (sessionErr || !session) throw new Error("Sesión no encontrada");
+    if (!session.is_published) throw new Error("La sesión debe estar publicada antes de notificar");
+
+    const { data: product } = await supabaseAdmin
+      .from("products")
+      .select("title, slug")
+      .eq("id", session.product_id)
+      .single();
+    if (!product) throw new Error("Curso no encontrado");
+
+    const { data: interests, error: intErr } = await supabaseAdmin
+      .from("course_interests")
+      .select("id, email, user_id")
+      .eq("product_id", session.product_id);
+    if (intErr) throw new Error(intErr.message);
+
+    const list = (interests ?? []).filter((i) => !!i.email);
+    if (list.length === 0) return { ok: true, notified: 0 };
+
+    const siteUrl = process.env.SITE_URL ?? "https://www.gutnber.com";
+    const enrollUrl = `${siteUrl}/cursos?enroll=${session.product_id}`;
+
+    let notified = 0;
+    const notifiedIds: string[] = [];
+    for (const i of list) {
+      try {
+        await sendSessionAvailableEmail({
+          to: i.email,
+          courseTitle: product.title,
+          startsAt: new Date(session.starts_at),
+          durationMinutes: session.duration_minutes,
+          meetUrl: session.meet_url,
+          locationNote: session.location_note,
+          enrollUrl,
+        });
+        notified += 1;
+        notifiedIds.push(i.id);
+      } catch (e) {
+        console.error(`[notifyInterested] email failed for ${i.email}`, e);
+      }
+    }
+
+    // Remove notified interest rows so users don't get pinged again for same product
+    if (notifiedIds.length > 0) {
+      await supabaseAdmin.from("course_interests").delete().in("id", notifiedIds);
+    }
+
+    try {
+      await notifyAdmin({
+        subject: `Aviso enviado a interesados: ${product.title}`,
+        text: `Se notificó a ${notified} usuario(s) sobre la nueva sesión de "${product.title}" (${new Date(session.starts_at).toISOString()}).`,
+      });
+    } catch (e) {
+      console.error("admin notify (interested) failed", e);
+    }
+
+    return { ok: true, notified };
+  });
+
