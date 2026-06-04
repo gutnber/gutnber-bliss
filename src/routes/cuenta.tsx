@@ -159,7 +159,12 @@ function AccountPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="text-3xl font-extrabold tracking-tight">Mi cuenta</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">
+        {userInfo?.name ? `Hola, ${userInfo.name}` : "Mi cuenta"}
+      </h1>
+      {userInfo?.email && (
+        <p className="mt-1 text-xs text-muted-foreground">{userInfo.email}</p>
+      )}
       <p className="mt-2 text-sm text-muted-foreground">
         Gestiona tus cursos, suscripción y método de pago.
       </p>
