@@ -59,6 +59,16 @@ export const registerInterest = createServerFn({ method: "POST" })
       console.error("brevo interest sync failed", e);
     }
 
+    // Notify admin
+    try {
+      await notifyAdmin({
+        subject: `Nuevo interés en curso: ${product.title}`,
+        text: `Un usuario registró interés en "${product.title}".\n\nEmail: ${email}\nUser ID: ${userId}\nProducto: ${data.productId}`,
+      });
+    } catch (e) {
+      console.error("admin notify (interest) failed", e);
+    }
+
     return { ok: true, courseTitle: product.title };
   });
 
