@@ -72,6 +72,12 @@ function AccountPage() {
     queryKey: ["my-subscriptions"],
     queryFn: () => fetchSubs(),
     enabled: hasUser === true,
+    refetchInterval: (query) => {
+      if (status !== "success") return false;
+      const subs = (query.state.data?.subscriptions ?? []) as SubRow[];
+      const hasActive = subs.some((s) => s.status === "active" || s.status === "trialing");
+      return hasActive ? false : 3000;
+    },
   });
   const fetchCourses = useServerFn(listMyCourseRegistrations);
   const { data: coursesData, isLoading: coursesLoading } = useQuery({
