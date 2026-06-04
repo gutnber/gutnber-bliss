@@ -119,6 +119,17 @@ function AccountPage() {
 
   const subs = (data?.subscriptions ?? []) as SubRow[];
   const registrations = (coursesData?.registrations ?? []) as RegRow[];
+  const interests = (interestsData?.interests ?? []) as InterestRow[];
+
+  const handleCancelInterest = async (productId: string) => {
+    try {
+      await cancelInterestFn({ data: { productId } });
+      await queryClient.invalidateQueries({ queryKey: ["my-course-interests"] });
+      toast.success("Interés cancelado");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
@@ -129,11 +140,11 @@ function AccountPage() {
 
       <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
         <h2 className="text-lg font-semibold">Mis cursos</h2>
-        {coursesLoading ? (
+        {coursesLoading || interestsLoading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
-        ) : registrations.length === 0 ? (
+        ) : registrations.length === 0 && interests.length === 0 ? (
           <p className="mt-6 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
             Aún no estás registrado en cursos.
           </p>
@@ -141,6 +152,9 @@ function AccountPage() {
           <div className="mt-6 space-y-3">
             {registrations.map((r) => (
               <RegistrationRow key={r.id} reg={r} />
+            ))}
+            {interests.map((i) => (
+              <InterestRowCard key={i.id} interest={i} onCancel={() => handleCancelInterest(i.product_id)} />
             ))}
           </div>
         )}
