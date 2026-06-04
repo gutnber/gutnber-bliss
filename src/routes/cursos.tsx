@@ -21,7 +21,7 @@ import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api"
 import { useAuth } from "@/hooks/use-auth";
 import { createCheckoutSession } from "@/lib/billing.functions";
 import { registerForSession } from "@/lib/sessions.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { submitContactLead } from "@/lib/contact.functions";
 
 export const Route = createFileRoute("/cursos")({
   head: () => ({
@@ -56,6 +56,7 @@ function CursosPage() {
   const navigate = useNavigate();
   const checkout = useServerFn(createCheckoutSession);
   const register = useServerFn(registerForSession);
+  const submitLead = useServerFn(submitContactLead);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [registerCourse, setRegisterCourse] = useState<ProductFull | null>(null);
   const [registerSessionId, setRegisterSessionId] = useState<string>("");
@@ -144,16 +145,14 @@ function CursosPage() {
         setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
         toast.success("¡Registro confirmado! Revisa tu correo.");
       } else if (registerCourse) {
-        const { error } = await supabase.from("leads").insert({
+        await submitLead({ data: {
           name,
           email,
           phone: regPhone.trim() || null,
           message: `Interés en curso: ${registerCourse.title}`,
           interested_in: registerCourse.title,
           source: "course_interest",
-          status: "new",
-        });
-        if (error) throw new Error("No se pudo registrar tu interés. Intenta de nuevo.");
+        } });
         setRegisteredInfo({ title: registerCourse.title, startsAt: "" });
         toast.success("¡Listo! Te avisaremos cuando abra la próxima fecha.");
       }
