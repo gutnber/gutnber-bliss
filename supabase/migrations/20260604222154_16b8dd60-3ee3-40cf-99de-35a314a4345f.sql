@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public reads published sessions of visible courses" ON public.course_sessions;
