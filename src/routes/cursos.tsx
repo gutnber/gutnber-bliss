@@ -97,6 +97,16 @@ function CursosPage() {
     const wantsBuy = opts?.intentBuy || isPaid;
 
     if (!user) {
+      // Persist intent so it survives the OAuth round-trip even if Google
+      // strips query params.
+      try {
+        sessionStorage.setItem(
+          "pending_enroll",
+          JSON.stringify({ productId: course.id, intentBuy: wantsBuy }),
+        );
+      } catch {
+        /* ignore */
+      }
       const back = `/cursos?enroll=${course.id}${wantsBuy ? "&buy=1" : ""}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -131,25 +141,58 @@ function CursosPage() {
       }
       navigate({ to: "/cuenta" });
     } catch (e) {
-      toast.error((e as Error).message);
+      console.error("[cursos] enrollFlow failed", e);
+      toast.error((e as Error).message || "No pudimos completar tu registro. Inténtalo otra vez.");
       setEnrollingId(null);
     }
   };
 
-  // Auto-enroll on return from OAuth
+  // Auto-enroll on return from OAuth. Waits for BOTH courses and sessions to
+  // load before firing so we know whether to register-to-session vs. interest.
   useEffect(() => {
-    if (!enroll || authLoading || !user || autoEnrolledRef.current) return;
-    if (!courses) return;
-    const target = courses.find((c) => c.id === enroll);
-    // Clear params immediately so we don't loop
-    navigate({ to: "/cursos", search: {}, replace: true });
-    if (!target) return;
+    if (authLoading || !user || autoEnrolledRef.current) return;
+    if (!courses || !sessions) return;
+
+    // Restore intent from URL or sessionStorage (sessionStorage survives if
+    // Google strips query params during OAuth round-trip)
+    let productId = enroll ?? null;
+    let intentBuy = buy === 1;
+    if (!productId) {
+      try {
+        const raw = sessionStorage.getItem("pending_enroll");
+        if (raw) {
+          const parsed = JSON.parse(raw) as { productId?: string; intentBuy?: boolean };
+          if (parsed.productId) {
+            productId = parsed.productId;
+            intentBuy = !!parsed.intentBuy;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    if (!productId) return;
+
+    // Clear both sources of intent so we don't loop
+    try {
+      sessionStorage.removeItem("pending_enroll");
+    } catch {
+      /* ignore */
+    }
+    if (enroll || buy) {
+      navigate({ to: "/cursos", search: {}, replace: true });
+    }
+
+    const target = courses.find((c) => c.id === productId);
+    if (!target) {
+      toast.error("No encontramos el curso al que querías registrarte.");
+      return;
+    }
     autoEnrolledRef.current = true;
-    const wantsBuy = buy === 1;
-    toast.message(wantsBuy ? "Procesando tu compra…" : "Procesando tu registro…");
-    void enrollFlow(target, { intentBuy: wantsBuy });
+    toast.message(intentBuy ? "Procesando tu compra…" : "Procesando tu registro…");
+    void enrollFlow(target, { intentBuy });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enroll, authLoading, user, courses]);
+  }, [enroll, buy, authLoading, user, courses, sessions]);
 
   const handleBuy = (course: ProductFull) => enrollFlow(course, { intentBuy: true });
 
