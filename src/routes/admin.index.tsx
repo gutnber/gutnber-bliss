@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, Package, LayoutTemplate, Sparkles } from "lucide-react";
+import { Inbox, Package, LayoutTemplate, Sparkles, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/")({
@@ -11,23 +11,26 @@ function AdminOverview() {
   const { data: stats } = useQuery({
     queryKey: ["admin", "overview"],
     queryFn: async () => {
-      const [leads, products, sections, blocks] = await Promise.all([
+      const [leads, products, sections, blocks, profiles] = await Promise.all([
         supabase.from("leads").select("*", { count: "exact", head: true }),
         supabase.from("products").select("*", { count: "exact", head: true }),
         supabase.from("site_sections").select("*", { count: "exact", head: true }),
         supabase.from("homepage_blocks").select("*", { count: "exact", head: true }),
+        supabase.from("profiles").select("*", { count: "exact", head: true }),
       ]);
       return {
         leads: leads.count ?? 0,
         products: products.count ?? 0,
         sections: sections.count ?? 0,
         blocks: blocks.count ?? 0,
+        users: profiles.count ?? 0,
       };
     },
   });
 
   const cards = [
     { to: "/admin/leads", label: "Contactos", value: stats?.leads, icon: Inbox },
+    { to: "/admin/users", label: "Usuarios", value: stats?.users, icon: Users },
     { to: "/admin/catalog", label: "Productos", value: stats?.products, icon: Package },
     { to: "/admin/sections", label: "Secciones", value: stats?.sections, icon: LayoutTemplate },
     { to: "/admin/blocks", label: "Bloques", value: stats?.blocks, icon: Sparkles },

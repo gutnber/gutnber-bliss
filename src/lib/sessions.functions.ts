@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
+import { notifyAdmin } from "./emails/notify-admin.server";
 import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
 
 const RegisterSchema = z.object({
@@ -56,6 +57,16 @@ export const registerInterest = createServerFn({ method: "POST" })
       });
     } catch (e) {
       console.error("brevo interest sync failed", e);
+    }
+
+    // Notify admin
+    try {
+      await notifyAdmin({
+        subject: `Nuevo interés en curso: ${product.title}`,
+        text: `Un usuario registró interés en "${product.title}".\n\nEmail: ${email}\nUser ID: ${userId}\nProducto: ${data.productId}`,
+      });
+    } catch (e) {
+      console.error("admin notify (interest) failed", e);
     }
 
     return { ok: true, courseTitle: product.title };
@@ -240,6 +251,16 @@ export const registerForSession = createServerFn({ method: "POST" })
       });
     } catch (e) {
       console.error("session confirmation email failed", e);
+    }
+
+    // Notify admin
+    try {
+      await notifyAdmin({
+        subject: `Nuevo registro: ${product.title}`,
+        text: `Nuevo registro en sesión de curso.\n\nCurso: ${product.title}\nFecha sesión: ${new Date(session.starts_at).toISOString()}\nNombre: ${data.name}\nEmail: ${data.email}\nTeléfono: ${data.phone ?? "(no proporcionado)"}\nSesión ID: ${session.id}`,
+      });
+    } catch (e) {
+      console.error("admin notify (registration) failed", e);
     }
 
     return {

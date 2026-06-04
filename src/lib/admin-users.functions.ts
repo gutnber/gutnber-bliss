@@ -90,7 +90,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
     }
     const customerIds = (subsRes.data ?? []).map((c) => c.id);
     const customerByUser = new Map((subsRes.data ?? []).map((c) => [c.id, c.user_id]));
-    let activeSubsByUser = new Map<string, number>();
+    const activeSubsByUser = new Map<string, number>();
     if (customerIds.length) {
       const { data: subs } = await supabaseAdmin
         .from("subscriptions")

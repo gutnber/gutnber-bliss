@@ -58,10 +58,31 @@ function AccountPage() {
   const openPortal = useServerFn(createBillingPortalSession);
   const [portalLoading, setPortalLoading] = useState(false);
   const [hasUser, setHasUser] = useState<boolean | null>(null);
+  const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setHasUser(!!data.user));
+    supabase.auth.getUser().then(({ data }) => {
+      const u = data.user;
+      setHasUser(!!u);
+      if (u) {
+        const name =
+          (u.user_metadata?.display_name as string | undefined) ??
+          (u.user_metadata?.full_name as string | undefined) ??
+          (u.user_metadata?.name as string | undefined) ??
+          (u.email?.split("@")[0] ?? "");
+        setUserInfo({ name, email: u.email ?? "" });
+      }
+    });
   }, []);
+
+  // Force a fresh fetch every time the page mounts (e.g. after OAuth/register)
+  useEffect(() => {
+    if (hasUser !== true) return;
+    queryClient.invalidateQueries({ queryKey: ["my-course-registrations"] });
+    queryClient.invalidateQueries({ queryKey: ["my-course-interests"] });
+    queryClient.invalidateQueries({ queryKey: ["my-subscriptions"] });
+  }, [hasUser, queryClient]);
 
   useEffect(() => {
     if (status === "success" && hasUser) toast.success("¡Pago exitoso! Tu suscripción se está activando.");
@@ -92,7 +113,6 @@ function AccountPage() {
     enabled: hasUser === true,
   });
   const cancelInterestFn = useServerFn(cancelInterest);
-  const queryClient = useQueryClient();
 
   if (hasUser === false && status === "success") {
     return (
@@ -139,7 +159,12 @@ function AccountPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="text-3xl font-extrabold tracking-tight">Mi cuenta</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">
+        {userInfo?.name ? `Hola, ${userInfo.name}` : "Mi cuenta"}
+      </h1>
+      {userInfo?.email && (
+        <p className="mt-1 text-xs text-muted-foreground">{userInfo.email}</p>
+      )}
       <p className="mt-2 text-sm text-muted-foreground">
         Gestiona tus cursos, suscripción y método de pago.
       </p>

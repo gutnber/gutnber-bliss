@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getStripe } from "@/lib/stripe.server";
 import { sendGutnberActivationEmail } from "@/lib/emails/send-activation.server";
+import { notifyAdmin } from "@/lib/emails/notify-admin.server";
 
 
 export const Route = createFileRoute("/api/public/stripe-webhook")({
@@ -92,6 +93,22 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
             case "customer.subscription.deleted": {
               const sub = event.data.object as Stripe.Subscription;
               await upsertSubscription(sub);
+              if (event.type === "customer.subscription.created") {
+                try {
+                  const stripeCustomerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+                  const { data: customer } = await supabaseAdmin
+                    .from("customers")
+                    .select("email")
+                    .eq("stripe_customer_id", stripeCustomerId)
+                    .maybeSingle();
+                  await notifyAdmin({
+                    subject: `Nueva suscripción: ${customer?.email ?? stripeCustomerId}`,
+                    text: `Suscripción creada en Stripe.\n\nEmail: ${customer?.email ?? "(desconocido)"}\nStripe customer: ${stripeCustomerId}\nStripe sub: ${sub.id}\nStatus: ${sub.status}`,
+                  });
+                } catch (e) {
+                  console.error("admin notify (subscription) failed", e);
+                }
+              }
               break;
             }
             case "invoice.payment_failed": {
