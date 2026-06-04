@@ -444,7 +444,7 @@ function SessionsEditor({ productId }: { productId: string }) {
     try {
       const { createSession } = await import("@/lib/sessions-api");
       await createSession(productId);
-      toast.success("Sesión creada");
+      toast.success("Sesión creada. Publícala y avisa a interesados cuando esté lista.");
       refresh();
     } catch (e) { toast.error((e as Error).message); }
   };
