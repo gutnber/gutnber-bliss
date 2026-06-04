@@ -21,6 +21,8 @@ async function tryGetUserIdFromRequest(): Promise<string | null> {
   }
 }
 
+import { sendSessionAvailableEmail } from "./emails/send-session-available.server";
+
 const RegisterSchema = z.object({
   sessionId: z.string().uuid(),
   name: z.string().trim().min(1).max(200),
