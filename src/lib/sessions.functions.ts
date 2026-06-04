@@ -253,6 +253,16 @@ export const registerForSession = createServerFn({ method: "POST" })
       console.error("session confirmation email failed", e);
     }
 
+    // Notify admin
+    try {
+      await notifyAdmin({
+        subject: `Nuevo registro: ${product.title}`,
+        text: `Nuevo registro en sesión de curso.\n\nCurso: ${product.title}\nFecha sesión: ${new Date(session.starts_at).toISOString()}\nNombre: ${data.name}\nEmail: ${data.email}\nTeléfono: ${data.phone ?? "(no proporcionado)"}\nSesión ID: ${session.id}`,
+      });
+    } catch (e) {
+      console.error("admin notify (registration) failed", e);
+    }
+
     return {
       ok: true,
       courseTitle: product.title,
