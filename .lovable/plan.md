@@ -1,49 +1,35 @@
-## Arreglar SSL Error 525 en `gutnber.com` (apex)
+## Plan
 
-El error **525 (SSL handshake failed)** ocurre porque el dominio raíz `gutnber.com` no está conectado correctamente en Lovable, por lo que no tiene certificado SSL emitido. Solo `www.gutnber.com` está activo. Esto es 100% configuración de dominio — **no hay cambios de código**.
+I found the two course sessions in the database and they are published, but the public website is not receiving them. The current public sessions view is blocked by row-level access rules for anonymous visitors, so `/cursos` thinks there are no upcoming dates.
 
-Como el dominio primario será `www.gutnber.com`, el apex solo necesita redirigir hacia `www`.
+### What I will fix
 
-### Pasos a ejecutar (tú, en Lovable + tu registrador)
+1. **Show the configured dates on `/cursos`**
+   - Add the missing public read rule for published course sessions attached to visible courses.
+   - Keep admin-only write access unchanged.
+   - Verify the course cards show the next configured session instead of “Fechas próximamente”.
 
-#### 1. Conectar el apex en Lovable
-- En Lovable: **Project Settings → Project → Domains → Connect Domain**.
-- Escribir: `gutnber.com` (sin `www`).
-- NO marcar la opción de "Cloudflare proxy" (estás en otro registrador).
-- Lovable mostrará los registros DNS necesarios (un registro A y un TXT de verificación).
+2. **Make “Avísame cuando haya fecha” actually useful**
+   - Keep saving user interest when no dates exist.
+   - When an admin creates or publishes a new session, notify people who had requested alerts for that course.
+   - After notifying them, optionally convert/clean those interest records so users do not stay stuck in “Próximamente”.
 
-#### 2. Configurar DNS en tu registrador
-Ir al panel DNS de tu registrador y crear/verificar estos registros:
+3. **Make real registrations appear in admin and user account**
+   - Ensure session registrations are linked to the logged-in user when possible, not only stored by email.
+   - Keep account lookup by email as a fallback for previous records.
+   - Make admin session registration lists reflect new enrollments.
 
-```text
-Type: A     Name: @           Value: 185.158.133.1     TTL: Auto
-Type: A     Name: www         Value: 185.158.133.1     TTL: Auto   (ya debe existir)
-Type: TXT   Name: _lovable    Value: <el que muestra Lovable>
-```
+4. **Improve admin course-session workflow**
+   - When a session is created or changed to published, trigger the waiting-list notification.
+   - Show clear success/error feedback in the admin panel if the alert job runs or fails.
 
-Eliminar cualquier registro A o AAAA viejo en `@` que apunte a otra IP (causa común del 525). Si hay un registro CNAME en `@`, eliminarlo — el apex debe ser A record.
+5. **Email reliability**
+   - Use the already verified sender domain for course emails.
+   - Preserve existing admin notifications and student confirmation emails.
+   - Add logging around the alert/registration email paths so failures are visible instead of silently feeling like buttons do nothing.
 
-#### 3. Marcar `www.gutnber.com` como Primary
-- En Lovable → Domains, abrir el menú **⋯** de `www.gutnber.com` y seleccionar **Set as Primary**.
-- Esto hará que `gutnber.com` redirija automáticamente a `www.gutnber.com` una vez activo.
+### Technical notes
 
-#### 4. Esperar verificación y emisión SSL
-- Estado pasa por: **Verifying → Setting up → Active**.
-- Normalmente toma 10–30 minutos, máximo 72h.
-- Verificar propagación en https://dnschecker.org buscando `gutnber.com` tipo A.
-
-#### 5. Verificación final
-- Visitar `https://gutnber.com` — debe redirigir a `https://www.gutnber.com` sin error SSL.
-- Visitar `http://gutnber.com` — debe forzar HTTPS y redirigir.
-
-### Qué necesito de ti para confirmar
-
-Antes de marcar esto como hecho, dime:
-- ¿Qué registrador usas exactamente? (GoDaddy, Namecheap, Squarespace, Hostinger, etc.) — así te doy capturas/pasos específicos del panel.
-- ¿Puedes mandarme los registros DNS actuales del apex `@` que aparecen en tu registrador? (un screenshot del panel DNS basta).
-
-### Notas
-
-- No requiere desplegar ni cambiar código.
-- Si después de 2h el estado sigue en "Verifying", suele ser un registro A viejo del apex apuntando a otra IP — eliminarlo y esperar.
-- El TXT `_lovable` es de verificación de propiedad; puede eliminarse después de que el dominio esté Active, pero es seguro dejarlo.
+- Database change: add a safe public read policy for published sessions on visible courses.
+- Code changes: update the course registration server function to store `user_id`; add a server function for notifying waiting users when sessions open; update the admin session editor to call it after publishing/creating sessions.
+- No change to payments or unrelated site pages.
