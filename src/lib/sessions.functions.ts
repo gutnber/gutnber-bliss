@@ -1,10 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
 import { notifyAdmin } from "./emails/notify-admin.server";
 import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
+
+async function tryGetUserIdFromRequest(): Promise<string | null> {
+  try {
+    const req = getRequest();
+    const auth = req?.headers?.get("authorization");
+    if (!auth || !auth.startsWith("Bearer ")) return null;
+    const token = auth.slice("Bearer ".length).trim();
+    if (!token) return null;
+    const { data } = await supabaseAdmin.auth.getUser(token);
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const RegisterSchema = z.object({
   sessionId: z.string().uuid(),
