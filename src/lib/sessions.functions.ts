@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendSessionConfirmationEmail } from "./emails/send-session-confirmation.server";
+import { notifyAdmin } from "./emails/notify-admin.server";
 import { upsertBrevoContact, trackBrevoEvent } from "./brevo.server";
 
 const RegisterSchema = z.object({
