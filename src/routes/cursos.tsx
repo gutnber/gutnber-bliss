@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const searchSchema = z.object({
   enroll: z.string().uuid().optional(),
+  buy: z.coerce.number().optional(),
 });
 
 export const Route = createFileRoute("/cursos")({
