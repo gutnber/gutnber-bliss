@@ -568,12 +568,43 @@ function SessionRow({
             {registeredCount} inscrito{registeredCount === 1 ? "" : "s"}
             {s.capacity != null && ` / ${s.capacity}`}
           </button>
+          <NotifyInterestedButton sessionId={s.id} disabled={!s.is_published} />
         </div>
         <button onClick={remove} className="text-muted-foreground hover:text-destructive">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
     </div>
+  );
+}
+
+function NotifyInterestedButton({ sessionId, disabled }: { sessionId: string; disabled: boolean }) {
+  const [loading, setLoading] = useState(false);
+  const handle = async () => {
+    setLoading(true);
+    try {
+      const { notifyInterestedForSession } = await import("@/lib/sessions.functions");
+      const res = await notifyInterestedForSession({ data: { sessionId } });
+      if (res.notified === 0) {
+        toast.info("No había usuarios en lista de espera para este curso.");
+      } else {
+        toast.success(`Se avisó a ${res.notified} interesado${res.notified === 1 ? "" : "s"}.`);
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <button
+      onClick={handle}
+      disabled={disabled || loading}
+      className="text-primary underline-offset-4 hover:underline disabled:opacity-40 disabled:no-underline"
+      title={disabled ? "Publica la sesión para poder avisar" : "Enviar correo a usuarios en lista de espera"}
+    >
+      {loading ? "Avisando…" : "Avisar a interesados"}
+    </button>
   );
 }
 
