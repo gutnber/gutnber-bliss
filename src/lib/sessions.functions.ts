@@ -206,6 +206,7 @@ export const registerForSession = createServerFn({ method: "POST" })
       email: data.email.toLowerCase(),
       phone: data.phone && data.phone.trim() ? data.phone.trim() : null,
       status: "confirmed",
+      user_id: userId,
     });
     if (insertErr) throw new Error(insertErr.message);
 
