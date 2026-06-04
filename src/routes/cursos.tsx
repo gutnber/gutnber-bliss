@@ -115,6 +115,11 @@ function CursosPage() {
   };
 
   const openRegister = (course: ProductFull) => {
+    if (!user) {
+      toast.info("Inicia sesión o crea tu cuenta para registrarte.");
+      navigate({ to: "/login", search: { redirect: "/cursos" } });
+      return;
+    }
     const upcoming = sessionsByProduct[course.id] ?? [];
     setRegisterCourse(course);
     setRegisterSessionId(upcoming[0]?.id ?? "");
