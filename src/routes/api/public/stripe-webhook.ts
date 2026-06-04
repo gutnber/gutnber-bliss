@@ -111,6 +111,7 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               }
               break;
             }
+            case "invoice.payment_failed": {
               const invoice = event.data.object as Stripe.Invoice;
               const subId = typeof (invoice as unknown as { subscription?: string }).subscription === "string"
                 ? (invoice as unknown as { subscription: string }).subscription
