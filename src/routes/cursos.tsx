@@ -233,10 +233,10 @@ function CursosPage() {
                         Cotizar <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                     </Button>
-                  ) : isPaid && !nextSession ? (
+                  ) : isPaid ? (
                     <Button
                       onClick={() => handleBuy(c)}
-                      disabled={loadingId === c.id}
+                      disabled={loadingId === c.id || busy}
                       className="mt-6 w-full"
                     >
                       {loadingId === c.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -245,7 +245,7 @@ function CursosPage() {
                   ) : (
                     <Button onClick={() => enrollFlow(c)} disabled={busy} className="mt-6 w-full">
                       {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                      {nextSession ? (isPaid ? "Registrarme" : "Registrarme gratis") : "Avísame cuando haya fecha"}
+                      {nextSession ? "Registrarme gratis" : "Avísame cuando haya fecha"}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   )}
