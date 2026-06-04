@@ -87,11 +87,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // title and description intentionally omitted here; each leaf route defines its own
       { name: "author", content: "Gutnber" },
       { property: "og:site_name", content: "Gutnber" },
-      { property: "og:title", content: "Gutnber — Agencia Digital Familiar" },
-      { property: "og:description", content: "Gutnber es una agencia digital familiar en Ensenada, BC. Esacala tu negocio, CRM e IA para hacer crecer tu negocio. Agentes personales y de negocios." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Gutnber — Agencia Digital Familiar" },
       { name: "google-site-verification", content: "X7nETjQZWp65YzglnERihXQ4PdE7bilZsoJ3SX6GlcY" },
     ],
     links: [
