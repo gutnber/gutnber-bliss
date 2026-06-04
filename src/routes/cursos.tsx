@@ -114,17 +114,45 @@ function CursosPage() {
     await startCheckout(v.id, course.id);
   };
 
-  const openRegister = (course: ProductFull) => {
+  const openRegister = async (course: ProductFull) => {
     if (!user) {
       toast.info("Inicia sesión o crea tu cuenta para registrarte.");
       navigate({ to: "/login", search: { redirect: "/cursos" } });
       return;
     }
     const upcoming = sessionsByProduct[course.id] ?? [];
+    const name =
+      (user.user_metadata?.display_name as string | undefined) ??
+      (user.user_metadata?.full_name as string | undefined) ??
+      (user.user_metadata?.name as string | undefined) ??
+      "";
+    const email = user.email ?? "";
+    const onlySession = upcoming.length === 1 ? upcoming[0] : null;
+
+    // Fast-path: one upcoming session + we have name/email → register in 1 click
+    if (onlySession && name && email) {
+      setRegistering(true);
+      try {
+        const res = await register({ data: { sessionId: onlySession.id, name, email } });
+        setRegisterCourse(course);
+        setRegisterSessionId(onlySession.id);
+        setRegName(name);
+        setRegEmail(email);
+        setRegPhone("");
+        setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
+        toast.success("¡Registro confirmado! Revisa tu correo.");
+      } catch (e) {
+        toast.error((e as Error).message);
+      } finally {
+        setRegistering(false);
+      }
+      return;
+    }
+
     setRegisterCourse(course);
     setRegisterSessionId(upcoming[0]?.id ?? "");
-    setRegName(user?.user_metadata?.display_name ?? "");
-    setRegEmail(user?.email ?? "");
+    setRegName(name);
+    setRegEmail(email);
     setRegPhone("");
     setRegisteredInfo(null);
   };
