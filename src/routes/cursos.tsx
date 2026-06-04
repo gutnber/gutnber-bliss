@@ -51,7 +51,7 @@ function priceLabel(c: ProductFull) {
 function CursosPage() {
   const { isAdmin, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { enroll } = Route.useSearch();
+  const { enroll, buy } = Route.useSearch();
   const checkout = useServerFn(createCheckoutSession);
   const register = useServerFn(registerForSession);
   const interest = useServerFn(registerInterest);
@@ -80,10 +80,24 @@ function CursosPage() {
     return map;
   }, [sessions]);
 
-  const enrollFlow = async (course: ProductFull) => {
+  const startCheckout = async (variantId: string, productId: string) => {
+    setLoadingId(productId);
+    try {
+      const { url } = await checkout({ data: { variantId } });
+      if (url) window.location.assign(url);
+    } catch (e) {
+      toast.error((e as Error).message);
+      setLoadingId(null);
+    }
+  };
+
+  const enrollFlow = async (course: ProductFull, opts?: { intentBuy?: boolean }) => {
+    const v = defaultVariant(course);
+    const isPaid = !!v && v.billing_period !== "free" && v.billing_period !== "quote" && (v.price_mxn ?? 0) > 0;
+    const wantsBuy = opts?.intentBuy || isPaid;
+
     if (!user) {
-      // Trigger Google OAuth, return to this same course
-      const back = `/cursos?enroll=${course.id}`;
+      const back = `/cursos?enroll=${course.id}${wantsBuy ? "&buy=1" : ""}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: `${window.location.origin}${back}` },
@@ -91,6 +105,13 @@ function CursosPage() {
       if (error) toast.error(error.message);
       return;
     }
+
+    // Paid course → checkout regardless of session availability
+    if (wantsBuy && v) {
+      await startCheckout(v.id, course.id);
+      return;
+    }
+
     setEnrollingId(course.id);
     try {
       const upcoming = sessionsByProduct[course.id] ?? [];
@@ -102,7 +123,6 @@ function CursosPage() {
       const email = user.email ?? "";
 
       if (upcoming.length >= 1 && email) {
-        // Pick the soonest session automatically (one-click)
         await register({ data: { sessionId: upcoming[0].id, name, email } });
         toast.success("¡Registro confirmado! Revisa tu correo.");
       } else {
@@ -112,7 +132,6 @@ function CursosPage() {
       navigate({ to: "/cuenta" });
     } catch (e) {
       toast.error((e as Error).message);
-    } finally {
       setEnrollingId(null);
     }
   };
@@ -122,39 +141,18 @@ function CursosPage() {
     if (!enroll || authLoading || !user || autoEnrolledRef.current) return;
     if (!courses) return;
     const target = courses.find((c) => c.id === enroll);
-    if (!target) {
-      navigate({ to: "/cursos", search: {}, replace: true });
-      return;
-    }
+    // Clear params immediately so we don't loop
+    navigate({ to: "/cursos", search: {}, replace: true });
+    if (!target) return;
     autoEnrolledRef.current = true;
-    enrollFlow(target).finally(() => {
-      navigate({ to: "/cursos", search: {}, replace: true });
-    });
+    const wantsBuy = buy === 1;
+    toast.message(wantsBuy ? "Procesando tu compra…" : "Procesando tu registro…");
+    void enrollFlow(target, { intentBuy: wantsBuy });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enroll, authLoading, user, courses]);
 
-  const startCheckout = async (variantId: string, productId: string) => {
-    setLoadingId(productId);
-    try {
-      const { url } = await checkout({ data: { variantId } });
-      if (url) window.location.assign(url);
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoadingId(null);
-    }
-  };
+  const handleBuy = (course: ProductFull) => enrollFlow(course, { intentBuy: true });
 
-  const handleBuy = async (course: ProductFull) => {
-    const v = defaultVariant(course);
-    if (!v) return;
-    if (!user) {
-      toast.info("Inicia sesión para continuar.");
-      navigate({ to: "/login", search: { redirect: "/cursos" } });
-      return;
-    }
-    await startCheckout(v.id, course.id);
-  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
