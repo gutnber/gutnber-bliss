@@ -113,7 +113,6 @@ function AccountPage() {
     enabled: hasUser === true,
   });
   const cancelInterestFn = useServerFn(cancelInterest);
-  const queryClient = useQueryClient();
 
   if (hasUser === false && status === "success") {
     return (
