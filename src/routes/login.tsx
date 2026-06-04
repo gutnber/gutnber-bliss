@@ -17,7 +17,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Iniciar sesión — Gutnber" },
-      { name: "description", content: "Accede a tu cuenta de Gutnber." },
+      { name: "description", content: "Inicia sesión en tu cuenta de Gutnber con Google o correo. Accede a tus cursos, suscripciones y perfil desde un solo lugar en Ensenada, BC." },
       { name: "robots", content: "noindex" },
     ],
   }),

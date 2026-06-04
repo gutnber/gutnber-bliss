@@ -84,8 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Gutnber — Agencia Digital Familiar" },
-      { name: "description", content: "Gutnber es una agencia digital familiar en Ensenada, BC. Esacala tu negocio, CRM e IA para hacer crecer tu negocio. Agentes personales y de negocios." },
+      // title and description intentionally omitted here; each leaf route defines its own
       { name: "author", content: "Gutnber" },
       { property: "og:site_name", content: "Gutnber" },
       { property: "og:title", content: "Gutnber — Agencia Digital Familiar" },
