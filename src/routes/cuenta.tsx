@@ -1,8 +1,8 @@
 import { createFileRoute, redirect, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
-import { Loader2, ExternalLink, CheckCircle2, XCircle, CalendarDays, Video } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, ExternalLink, CheckCircle2, XCircle, CalendarDays, Video, Clock, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,11 @@ import {
   listMySubscriptions,
   createBillingPortalSession,
 } from "@/lib/billing.functions";
-import { listMyCourseRegistrations } from "@/lib/sessions.functions";
+import {
+  listMyCourseRegistrations,
+  listMyCourseInterests,
+  cancelInterest,
+} from "@/lib/sessions.functions";
 
 const searchSchema = z.object({
   status: z.enum(["success", "cancelled"]).optional(),
@@ -75,6 +79,14 @@ function AccountPage() {
     queryFn: () => fetchCourses(),
     enabled: hasUser === true,
   });
+  const fetchInterests = useServerFn(listMyCourseInterests);
+  const { data: interestsData, isLoading: interestsLoading } = useQuery({
+    queryKey: ["my-course-interests"],
+    queryFn: () => fetchInterests(),
+    enabled: hasUser === true,
+  });
+  const cancelInterestFn = useServerFn(cancelInterest);
+  const queryClient = useQueryClient();
 
   if (hasUser === false && status === "success") {
     return (
@@ -107,6 +119,17 @@ function AccountPage() {
 
   const subs = (data?.subscriptions ?? []) as SubRow[];
   const registrations = (coursesData?.registrations ?? []) as RegRow[];
+  const interests = (interestsData?.interests ?? []) as InterestRow[];
+
+  const handleCancelInterest = async (productId: string) => {
+    try {
+      await cancelInterestFn({ data: { productId } });
+      await queryClient.invalidateQueries({ queryKey: ["my-course-interests"] });
+      toast.success("Interés cancelado");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
@@ -117,11 +140,11 @@ function AccountPage() {
 
       <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
         <h2 className="text-lg font-semibold">Mis cursos</h2>
-        {coursesLoading ? (
+        {coursesLoading || interestsLoading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
-        ) : registrations.length === 0 ? (
+        ) : registrations.length === 0 && interests.length === 0 ? (
           <p className="mt-6 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
             Aún no estás registrado en cursos.
           </p>
@@ -129,6 +152,9 @@ function AccountPage() {
           <div className="mt-6 space-y-3">
             {registrations.map((r) => (
               <RegistrationRow key={r.id} reg={r} />
+            ))}
+            {interests.map((i) => (
+              <InterestRowCard key={i.id} interest={i} onCancel={() => handleCancelInterest(i.product_id)} />
             ))}
           </div>
         )}
@@ -208,6 +234,35 @@ function RegistrationRow({ reg }: { reg: RegRow }) {
           <Video className="h-3.5 w-3.5" /> Unirme por Google Meet
         </a>
       )}
+    </div>
+  );
+}
+
+interface InterestRow {
+  id: string;
+  product_id: string;
+  created_at: string;
+  product: { id: string; title: string; slug: string } | null;
+}
+
+function InterestRowCard({ interest, onCancel }: { interest: InterestRow; onCancel: () => void }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-amber-500" />
+            <h3 className="font-semibold">{interest.product?.title ?? "Curso"}</h3>
+            <Badge variant="secondary">Próximamente</Badge>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Te avisaremos por correo en cuanto abramos fechas.
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          <X className="mr-1 h-3.5 w-3.5" /> Cancelar interés
+        </Button>
+      </div>
     </div>
   );
 }

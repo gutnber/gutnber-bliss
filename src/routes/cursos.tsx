@@ -1,29 +1,25 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { Loader2, ArrowRight, GraduationCap, Lock, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { FadeIn } from "@/components/FadeIn";
 import { listVisibleProductsByTypes, listSections, type ProductFull } from "@/lib/catalog-api";
 import { listAllUpcomingSessions, type CourseSession } from "@/lib/sessions-api";
 import { useAuth } from "@/hooks/use-auth";
 import { createCheckoutSession } from "@/lib/billing.functions";
-import { registerForSession } from "@/lib/sessions.functions";
-import { submitContactLead } from "@/lib/contact.functions";
+import { registerForSession, registerInterest } from "@/lib/sessions.functions";
+import { supabase } from "@/integrations/supabase/client";
+
+const searchSchema = z.object({
+  enroll: z.string().uuid().optional(),
+});
 
 export const Route = createFileRoute("/cursos")({
+  validateSearch: searchSchema,
   head: () => ({
     meta: [
       { title: "Cursos — Gutnber" },
@@ -52,19 +48,15 @@ function priceLabel(c: ProductFull) {
 }
 
 function CursosPage() {
-  const { isAdmin, user } = useAuth();
+  const { isAdmin, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { enroll } = Route.useSearch();
   const checkout = useServerFn(createCheckoutSession);
   const register = useServerFn(registerForSession);
-  const submitLead = useServerFn(submitContactLead);
+  const interest = useServerFn(registerInterest);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [registerCourse, setRegisterCourse] = useState<ProductFull | null>(null);
-  const [registerSessionId, setRegisterSessionId] = useState<string>("");
-  const [regName, setRegName] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regPhone, setRegPhone] = useState("");
-  const [registering, setRegistering] = useState(false);
-  const [registeredInfo, setRegisteredInfo] = useState<{ title: string; startsAt: string } | null>(null);
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const autoEnrolledRef = useRef(false);
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ["public", "products", "course"],
@@ -87,15 +79,64 @@ function CursosPage() {
     return map;
   }, [sessions]);
 
-  const goToStripe = (url: string) => {
-    window.location.assign(url);
+  const enrollFlow = async (course: ProductFull) => {
+    if (!user) {
+      // Trigger Google OAuth, return to this same course
+      const back = `/cursos?enroll=${course.id}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}${back}` },
+      });
+      if (error) toast.error(error.message);
+      return;
+    }
+    setEnrollingId(course.id);
+    try {
+      const upcoming = sessionsByProduct[course.id] ?? [];
+      const name =
+        (user.user_metadata?.display_name as string | undefined) ??
+        (user.user_metadata?.full_name as string | undefined) ??
+        (user.user_metadata?.name as string | undefined) ??
+        (user.email?.split("@")[0] ?? "Alumno");
+      const email = user.email ?? "";
+
+      if (upcoming.length >= 1 && email) {
+        // Pick the soonest session automatically (one-click)
+        await register({ data: { sessionId: upcoming[0].id, name, email } });
+        toast.success("¡Registro confirmado! Revisa tu correo.");
+      } else {
+        await interest({ data: { productId: course.id } });
+        toast.success("¡Listo! Te avisaremos cuando abramos fechas.");
+      }
+      navigate({ to: "/cuenta" });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setEnrollingId(null);
+    }
   };
+
+  // Auto-enroll on return from OAuth
+  useEffect(() => {
+    if (!enroll || authLoading || !user || autoEnrolledRef.current) return;
+    if (!courses) return;
+    const target = courses.find((c) => c.id === enroll);
+    if (!target) {
+      navigate({ to: "/cursos", search: {}, replace: true });
+      return;
+    }
+    autoEnrolledRef.current = true;
+    enrollFlow(target).finally(() => {
+      navigate({ to: "/cursos", search: {}, replace: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enroll, authLoading, user, courses]);
 
   const startCheckout = async (variantId: string, productId: string) => {
     setLoadingId(productId);
     try {
       const { url } = await checkout({ data: { variantId } });
-      if (url) goToStripe(url);
+      if (url) window.location.assign(url);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -107,95 +148,12 @@ function CursosPage() {
     const v = defaultVariant(course);
     if (!v) return;
     if (!user) {
-      toast.info("Crea tu cuenta o inicia sesión para continuar.");
+      toast.info("Inicia sesión para continuar.");
       navigate({ to: "/login", search: { redirect: "/cursos" } });
       return;
     }
     await startCheckout(v.id, course.id);
   };
-
-  const openRegister = async (course: ProductFull) => {
-    if (!user) {
-      toast.info("Inicia sesión o crea tu cuenta para registrarte.");
-      navigate({ to: "/login", search: { redirect: "/cursos" } });
-      return;
-    }
-    const upcoming = sessionsByProduct[course.id] ?? [];
-    const name =
-      (user.user_metadata?.display_name as string | undefined) ??
-      (user.user_metadata?.full_name as string | undefined) ??
-      (user.user_metadata?.name as string | undefined) ??
-      "";
-    const email = user.email ?? "";
-    const onlySession = upcoming.length === 1 ? upcoming[0] : null;
-
-    // Fast-path: one upcoming session + we have name/email → register in 1 click
-    if (onlySession && name && email) {
-      setRegistering(true);
-      try {
-        const res = await register({ data: { sessionId: onlySession.id, name, email } });
-        setRegisterCourse(course);
-        setRegisterSessionId(onlySession.id);
-        setRegName(name);
-        setRegEmail(email);
-        setRegPhone("");
-        setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
-        toast.success("¡Registro confirmado! Revisa tu correo.");
-      } catch (e) {
-        toast.error((e as Error).message);
-      } finally {
-        setRegistering(false);
-      }
-      return;
-    }
-
-    setRegisterCourse(course);
-    setRegisterSessionId(upcoming[0]?.id ?? "");
-    setRegName(name);
-    setRegEmail(email);
-    setRegPhone("");
-    setRegisteredInfo(null);
-  };
-
-  const closeRegister = () => {
-    setRegisterCourse(null);
-    setRegisterSessionId("");
-    setRegName("");
-    setRegEmail("");
-    setRegPhone("");
-    setRegisteredInfo(null);
-  };
-
-  const submitRegister = async () => {
-    const name = regName.trim();
-    const email = regEmail.trim();
-    if (name.length < 1) { toast.error("Ingresa tu nombre"); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast.error("Ingresa un correo válido"); return; }
-    setRegistering(true);
-    try {
-      if (registerSessionId) {
-        const res = await register({ data: { sessionId: registerSessionId, name, email, phone: regPhone.trim() || undefined } });
-        setRegisteredInfo({ title: res.courseTitle, startsAt: res.startsAt });
-        toast.success("¡Registro confirmado! Revisa tu correo.");
-      } else if (registerCourse) {
-        await submitLead({ data: {
-          name,
-          email,
-          phone: regPhone.trim() || null,
-          message: `Interés en curso: ${registerCourse.title}`,
-          interested_in: registerCourse.title,
-          source: "course_interest",
-        } });
-        setRegisteredInfo({ title: registerCourse.title, startsAt: "" });
-        toast.success("¡Listo! Te avisaremos cuando abra la próxima fecha.");
-      }
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setRegistering(false);
-    }
-  };
-
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -235,7 +193,7 @@ function CursosPage() {
             const isQuote = v?.billing_period === "quote";
             const upcoming = sessionsByProduct[c.id] ?? [];
             const nextSession = upcoming[0];
-            const hasSessions = upcoming.length > 0;
+            const busy = enrollingId === c.id;
             return (
               <FadeIn key={c.id} delay={i * 0.08}>
                 <div className="flex h-full flex-col rounded-2xl border border-border/50 bg-card p-6 transition hover:border-primary/30 hover:shadow-md">
@@ -249,11 +207,16 @@ function CursosPage() {
                   {c.description && <p className="mt-3 text-sm text-muted-foreground">{c.description}</p>}
                   <div className="mt-4 text-2xl font-extrabold text-foreground">{priceLabel(c)}</div>
 
-                  {nextSession && (
+                  {nextSession ? (
                     <div className="mt-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
                       <CalendarDays className="h-3.5 w-3.5 text-primary" />
                       <span className="font-semibold uppercase tracking-wider text-primary">Próxima sesión:</span>
                       <span className="text-foreground">{formatSessionDate(nextSession.starts_at)}</span>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                      <CalendarDays className="h-3.5 w-3.5" />
+                      <span>Fechas próximamente · te avisamos por correo</span>
                     </div>
                   )}
 
@@ -264,11 +227,14 @@ function CursosPage() {
                       ))}
                     </ul>
                   )}
-                  {hasSessions ? (
-                    <Button onClick={() => openRegister(c)} className="mt-6 w-full">
-                      {isPaid ? "Registrarme" : "Registrarme gratis"} <ArrowRight className="ml-2 h-4 w-4" />
+
+                  {isQuote ? (
+                    <Button asChild className="mt-6 w-full" variant="outline">
+                      <Link to="/contacto">
+                        Cotizar <ArrowRight className="ml-2 h-4 w-4" />
+                      </Link>
                     </Button>
-                  ) : isPaid ? (
+                  ) : isPaid && !nextSession ? (
                     <Button
                       onClick={() => handleBuy(c)}
                       disabled={loadingId === c.id}
@@ -277,15 +243,11 @@ function CursosPage() {
                       {loadingId === c.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                       Comprar curso <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
-                  ) : isQuote ? (
-                    <Button asChild className="mt-6 w-full" variant="outline">
-                      <Link to="/contacto">
-                        Cotizar <ArrowRight className="ml-2 h-4 w-4" />
-                      </Link>
-                    </Button>
                   ) : (
-                    <Button onClick={() => openRegister(c)} className="mt-6 w-full">
-                      Registrarme gratis <ArrowRight className="ml-2 h-4 w-4" />
+                    <Button onClick={() => enrollFlow(c)} disabled={busy} className="mt-6 w-full">
+                      {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      {nextSession ? (isPaid ? "Registrarme" : "Registrarme gratis") : "Avísame cuando haya fecha"}
+                      <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   )}
                 </div>
@@ -294,75 +256,6 @@ function CursosPage() {
           })}
         </div>
       )}
-
-      <Dialog open={!!registerCourse} onOpenChange={(o) => { if (!o) closeRegister(); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {registeredInfo ? "¡Registro confirmado!" : `Registrarme: ${registerCourse?.title ?? ""}`}
-            </DialogTitle>
-            <DialogDescription>
-              {registeredInfo
-                ? registeredInfo.startsAt
-                  ? `Te enviamos un correo con los detalles y un evento .ics para tu calendario.`
-                  : `Guardamos tus datos. Te avisaremos en cuanto abra la próxima fecha.`
-                : registerSessionId
-                  ? "Te enviaremos el enlace de Google Meet por correo."
-                  : "Aún no hay una fecha programada. Déjanos tus datos y te avisamos cuando abra."}
-            </DialogDescription>
-          </DialogHeader>
-          {registeredInfo ? (
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
-              <div className="font-bold">{registeredInfo.title}</div>
-              {registeredInfo.startsAt && (
-                <div className="mt-1 text-muted-foreground">{formatSessionDate(registeredInfo.startsAt)} (CDMX)</div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {registerCourse && (sessionsByProduct[registerCourse.id]?.length ?? 0) > 1 && (
-                <div className="space-y-1">
-                  <Label>Elige la fecha</Label>
-                  <select
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                    value={registerSessionId}
-                    onChange={(e) => setRegisterSessionId(e.target.value)}
-                  >
-                    {sessionsByProduct[registerCourse.id].map((s) => (
-                      <option key={s.id} value={s.id}>{formatSessionDate(s.starts_at)}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div className="space-y-1">
-                <Label htmlFor="reg-name">Nombre</Label>
-                <Input id="reg-name" value={regName} onChange={(e) => setRegName(e.target.value)} autoFocus />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="reg-email">Correo</Label>
-                <Input id="reg-email" type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="reg-phone">Teléfono (opcional)</Label>
-                <Input id="reg-phone" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} />
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            {registeredInfo ? (
-              <Button onClick={closeRegister}>Listo</Button>
-            ) : (
-              <>
-                <Button variant="outline" onClick={closeRegister}>Cancelar</Button>
-                <Button onClick={submitRegister} disabled={registering}>
-                  {registering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Confirmar registro
-                </Button>
-              </>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
