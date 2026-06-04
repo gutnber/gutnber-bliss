@@ -12,6 +12,94 @@ const RegisterSchema = z.object({
   phone: z.string().trim().max(40).optional().or(z.literal("")),
 });
 
+const InterestSchema = z.object({
+  productId: z.string().uuid(),
+});
+
+/* -------- USER: register interest in a course (no date yet) -------- */
+export const registerInterest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => InterestSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { userId, claims } = context;
+    const email = ((claims as { email?: string }).email ?? "").toLowerCase();
+    if (!email) throw new Error("No email on session");
+
+    const { data: product, error: productErr } = await supabaseAdmin
+      .from("products")
+      .select("title, is_visible")
+      .eq("id", data.productId)
+      .single();
+    if (productErr || !product) throw new Error("Curso no encontrado");
+    if (!product.is_visible) throw new Error("Este curso no está disponible");
+
+    const { error: upsertErr } = await supabaseAdmin
+      .from("course_interests")
+      .upsert(
+        { product_id: data.productId, user_id: userId, email },
+        { onConflict: "product_id,user_id", ignoreDuplicates: true },
+      );
+    if (upsertErr) throw new Error(upsertErr.message);
+
+    // Best-effort CRM sync
+    try {
+      const slug = product.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      await upsertBrevoContact({
+        email,
+        tags: ["curso-interes", `curso:${slug}`],
+        attributes: { LAST_INTEREST: product.title },
+      });
+      await trackBrevoEvent({
+        email,
+        eventName: "course_interest",
+        properties: { course_title: product.title, product_id: data.productId },
+      });
+    } catch (e) {
+      console.error("brevo interest sync failed", e);
+    }
+
+    return { ok: true, courseTitle: product.title };
+  });
+
+export const cancelInterest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => InterestSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
+    const { error } = await supabaseAdmin
+      .from("course_interests")
+      .delete()
+      .eq("product_id", data.productId)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const listMyCourseInterests = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context;
+    const { data: rows, error } = await supabaseAdmin
+      .from("course_interests")
+      .select("id, product_id, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    const productIds = Array.from(new Set((rows ?? []).map((r) => r.product_id)));
+    const { data: products } = productIds.length
+      ? await supabaseAdmin.from("products").select("id, title, slug").in("id", productIds)
+      : { data: [] as Array<{ id: string; title: string; slug: string }> };
+    const pMap = new Map((products ?? []).map((p) => [p.id, p]));
+    return {
+      interests: (rows ?? []).map((r) => ({
+        id: r.id,
+        product_id: r.product_id,
+        created_at: r.created_at,
+        product: pMap.get(r.product_id) ?? null,
+      })),
+    };
+  });
+
 /* -------- USER: list own course registrations -------- */
 export const listMyCourseRegistrations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
