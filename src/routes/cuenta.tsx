@@ -58,10 +58,31 @@ function AccountPage() {
   const openPortal = useServerFn(createBillingPortalSession);
   const [portalLoading, setPortalLoading] = useState(false);
   const [hasUser, setHasUser] = useState<boolean | null>(null);
+  const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setHasUser(!!data.user));
+    supabase.auth.getUser().then(({ data }) => {
+      const u = data.user;
+      setHasUser(!!u);
+      if (u) {
+        const name =
+          (u.user_metadata?.display_name as string | undefined) ??
+          (u.user_metadata?.full_name as string | undefined) ??
+          (u.user_metadata?.name as string | undefined) ??
+          (u.email?.split("@")[0] ?? "");
+        setUserInfo({ name, email: u.email ?? "" });
+      }
+    });
   }, []);
+
+  // Force a fresh fetch every time the page mounts (e.g. after OAuth/register)
+  useEffect(() => {
+    if (hasUser !== true) return;
+    queryClient.invalidateQueries({ queryKey: ["my-course-registrations"] });
+    queryClient.invalidateQueries({ queryKey: ["my-course-interests"] });
+    queryClient.invalidateQueries({ queryKey: ["my-subscriptions"] });
+  }, [hasUser, queryClient]);
 
   useEffect(() => {
     if (status === "success" && hasUser) toast.success("¡Pago exitoso! Tu suscripción se está activando.");
