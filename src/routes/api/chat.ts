@@ -11,10 +11,35 @@ const SYSTEM_PROMPT =
 const FALLBACK_REPLY =
   "Ahora mismo no pude conectar con el agente virtual. Escríbenos por WhatsApp al +52 646 160 2827 y te atendemos directo.";
 
+const ALLOWED_ORIGIN_HOSTS = new Set([
+  "gutnber.com",
+  "www.gutnber.com",
+  "localhost",
+  "127.0.0.1",
+]);
+
+function isAllowedOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin") ?? request.headers.get("referer");
+  if (!origin) return false;
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    if (ALLOWED_ORIGIN_HOSTS.has(host)) return true;
+    // Lovable preview / published subdomains
+    if (host.endsWith(".lovable.app") || host.endsWith(".lovable.dev")) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (!isAllowedOrigin(request)) {
+          return new Response("Forbidden", { status: 403 });
+        }
+
         const apiKey = process.env.NVIDIA_API_KEY;
         if (!apiKey) {
           console.error("NVIDIA_API_KEY is not configured");
