@@ -19,7 +19,7 @@ async function sendNotification(lead: z.infer<typeof ContactInput>) {
     console.warn("Resend not configured — skipping contact notification email");
     return;
   }
-  const from = process.env.RESEND_FROM_EMAIL ?? "Gutnber <onboarding@resend.dev>";
+  const from = process.env.RESEND_FROM_EMAIL ?? "Gutnber <ayuda@gutnber.com>";
   const to = process.env.CONTACT_NOTIFY_TO ?? DEFAULT_NOTIFY_TO;
   const subject = `Nuevo contacto: ${lead.name}`;
   const rows: Array<[string, string]> = [
