@@ -238,6 +238,35 @@ function RegistrationRow({ reg }: { reg: RegRow }) {
   );
 }
 
+interface InterestRow {
+  id: string;
+  product_id: string;
+  created_at: string;
+  product: { id: string; title: string; slug: string } | null;
+}
+
+function InterestRowCard({ interest, onCancel }: { interest: InterestRow; onCancel: () => void }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-background p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-amber-500" />
+            <h3 className="font-semibold">{interest.product?.title ?? "Curso"}</h3>
+            <Badge variant="secondary">Próximamente</Badge>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Te avisaremos por correo en cuanto abramos fechas.
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          <X className="mr-1 h-3.5 w-3.5" /> Cancelar interés
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function SubscriptionRow({ sub }: { sub: SubRow }) {
   const ok = sub.status === "active" || sub.status === "trialing";
   return (
