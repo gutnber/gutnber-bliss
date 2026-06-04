@@ -1,71 +1,51 @@
-## Objetivo
+## Diagnóstico
 
-Cuando un usuario haga clic en "Registrarme" en un curso:
+Confirmado en logs/código:
 
-1. Si no está logueado → flujo de Google OAuth.
-2. Al volver, registrarlo automáticamente (sin formulario de nombre/correo/teléfono).
-3. Llevarlo a **Mi cuenta**, donde verá el curso listado:
-   - Si hay sesión próxima → tarjeta normal con fecha y Meet link (ya existe).
-   - Si **no** hay sesión programada → tarjeta con "Fechas próximamente · Te avisaremos por correo".
+1. **Bug crítico — auto-enroll no lleva a /cuenta.** En `src/routes/cursos.tsx` (líneas 128-131), después de OAuth de Google el `useEffect` ejecuta `enrollFlow(target)` (que hace `navigate({ to: "/cuenta" })`) pero en `.finally()` se sobrescribe con `navigate({ to: "/cursos", search: {}, replace: true })`. Resultado: el usuario vuelve a `/cursos` con los mismos botones de "Registrarme / Avísame". Esto es exactamente lo que el usuario reporta.
+
+2. **Paid-course + login pierde la intención de compra.** En `handleBuy`, si el usuario no está logueado, lo mandamos a `/login?redirect=/cursos`. Al volver no se reanuda el checkout — el usuario se queda mirando los botones otra vez. Igual que cursos, debería usar `?enroll=<id>&buy=1` o similar para reanudar.
+
+3. **`/cuenta` después de checkout.** El return URL del Stripe checkout va a `/cuenta?status=success`. Si el webhook todavía no terminó, no aparece la suscripción y solo se ve el toast. Falta refetch periódico (poll corto) tras `status=success`.
+
+4. **Botones inconsistentes para curso de pago con próxima sesión.** Hoy si un curso es de pago y hay `nextSession`, se muestra "Registrarme" (gratis vía `enrollFlow`), saltándose el cobro. Debe ir a checkout siempre que sea `isPaid`.
+
+5. **Roles/UI:** la navbar enseña "Mi cuenta" correctamente — eso confirma que el OAuth sí completa. El problema es 100% el redirect post-OAuth.
 
 ## Cambios
 
-### 1. Base de datos — nueva tabla `course_interests`
+### `src/routes/cursos.tsx`
+- Reescribir el efecto de auto-enroll: limpiar el search param **antes** de llamar a `enrollFlow`, y dejar que `enrollFlow` haga la navegación a `/cuenta`. Quitar el `.finally(navigate(/cursos))`.
+- Soportar también `?buy=1` (o reusar `enroll` para flujo de pago): si el curso es `isPaid`, en lugar de `register/interest` lanzar `startCheckout(variantId, productId)`.
+- En `handleBuy` sin sesión: redirigir a `signInWithOAuth` con `redirectTo=/cursos?enroll=<id>&buy=1` (igual patrón que `enrollFlow`), no a `/login`.
+- Para curso de pago + `nextSession`: el botón debe llamar a `handleBuy` (checkout), no a `enrollFlow`.
+- Mostrar toast de "Procesando tu registro…" mientras se ejecuta el auto-enroll para que el usuario vea feedback.
 
-`course_registrations.session_id` es NOT NULL, así que para "interés sin fecha" creamos una tabla separada:
+### `src/routes/login.tsx`
+- Aceptar `redirect` que contenga query string completa (ya lo hace), pero verificar que al volver desde Google OAuth el `redirectTo` propague correctamente — actualmente `handleGoogle` ya lo hace, no cambia.
+
+### `src/routes/cuenta.tsx`
+- Cuando `status=success` y el usuario está logueado: hacer `refetchInterval: 3000` en `useQuery(["my-subscriptions"])` durante 30s o hasta que aparezca al menos una sub `active/trialing`, y luego parar el polling. Mismo para `["my-course-registrations"]` por si la compra creó un registro automático.
+- Invalidar `["my-course-interests"]` después de un `register` exitoso (cuando un usuario que tenía interés acaba comprando/registrándose, su interés debe cancelarse o quedar marcado — añadir `cancelInterest` automático en `registerForSession` server fn cuando coincide product/user).
+
+### `src/lib/sessions.functions.ts`
+- En `registerForSession`: si el caller está autenticado (opcional middleware), borrar `course_interests` para ese `(product_id, user_id)` tras un registro exitoso.
+
+## Detalles técnicos
 
 ```text
-course_interests
-  id uuid pk
-  product_id uuid -> products(id) on delete cascade
-  user_id uuid -> auth.users(id) on delete cascade
-  email text
-  created_at timestamptz
-  unique (product_id, user_id)
+Flujo cursos (curso gratis / sin fecha):
+[Click "Registrarme"] 
+  → si !user: OAuth Google con redirectTo=/cursos?enroll=<id>
+  → al volver: efecto detecta enroll → limpia param → ejecuta enrollFlow → navigate(/cuenta)
+
+Flujo cursos (curso de pago):
+[Click "Comprar curso"]
+  → si !user: OAuth Google con redirectTo=/cursos?enroll=<id>&buy=1
+  → al volver: efecto detecta enroll+buy → startCheckout(variantId) → Stripe → /cuenta?status=success
+
+/cuenta?status=success:
+  poll subs cada 3s hasta ver active/trialing o 30s
 ```
 
-RLS:
-- `select`/`insert`/`delete` propios: `user_id = auth.uid()`
-- admins gestionan todo vía `has_role`
-- GRANT a `authenticated` y `service_role`
-
-### 2. Server functions (`src/lib/sessions.functions.ts`)
-
-- `registerInterest({ productId })` — protegida con `requireSupabaseAuth`; upsert en `course_interests` con `user_id` y `email` del JWT. Envía correo "te avisaremos" al usuario y notificación interna a `ayuda@gutnber.com`.
-- Ampliar `listMyCourseRegistrations` (o añadir `listMyCourses`) para devolver también los `course_interests` del usuario con el producto asociado.
-
-### 3. Flujo en `/cursos` (`src/routes/cursos.tsx`)
-
-Reemplazar el diálogo de registro por un "un clic":
-
-- Botón "Registrarme":
-  - Sin sesión → `signInWithOAuth('google', { redirectTo: /cursos?enroll=<courseId> })`.
-  - Con sesión:
-    - Si el curso tiene **una** próxima fecha y tenemos nombre+email → `registerForSession` directo (ya existe).
-    - Si tiene varias fechas → mini selector de fecha (solo `<select>`, sin pedir datos personales, los tomamos del perfil Google).
-    - Si **no** hay fechas → `registerInterest({ productId })`.
-  - Tras éxito en cualquier caso → `navigate({ to: "/cuenta" })` con toast de confirmación.
-- Manejar `?enroll=<courseId>` al cargar la página: si el usuario ya está logueado, ejecutar la misma lógica automáticamente y limpiar el search param.
-- Eliminar todo el Dialog actual de nombre/correo/teléfono (el formulario se mantiene únicamente como fallback admin si hace falta; por defecto se elimina).
-
-### 4. Mi cuenta (`src/routes/cuenta.tsx`)
-
-- Sección "Mis cursos" ahora muestra dos grupos (o una sola lista combinada):
-  - Registros con fecha (actual `RegistrationRow`).
-  - Intereses sin fecha: tarjeta con título del curso, badge "Próximamente" y texto "Te avisaremos por correo cuando abramos fechas". Botón secundario "Cancelar interés" (delete).
-
-### 5. Login (`src/routes/login.tsx`)
-
-Verificar que el redirect tras OAuth respete el `redirect` search param y propague a `/cursos?enroll=...` cuando aplique. Si no, ajustar para pasar `redirectTo` completo a Supabase.
-
-## Notas técnicas
-
-- Google OAuth debe estar habilitado en Supabase Auth → Providers (ya en uso).
-- Para `course_interests`, GRANT explícito a `authenticated` (el template no concede por defecto).
-- Email de aviso reutiliza `send-session-confirmation.server.ts` con plantilla "interés registrado" o se añade `send-interest-confirmation.server.ts`.
-
-## Lo que NO cambia
-
-- Pagos / Stripe / suscripciones.
-- Lógica de sesiones existentes ni el panel admin de cursos.
-- Tabla `leads` (esa sigue siendo para el formulario de contacto).
+No se modifican: Stripe webhook, tabla `subscriptions`, panel admin, `leads`, `contact`, `chat`.

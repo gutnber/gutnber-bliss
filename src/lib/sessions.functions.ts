@@ -181,6 +181,17 @@ export const registerForSession = createServerFn({ method: "POST" })
     });
     if (insertErr) throw new Error(insertErr.message);
 
+    // Clean up any existing interest for this product/email — they're now registered
+    try {
+      await supabaseAdmin
+        .from("course_interests")
+        .delete()
+        .eq("product_id", session.product_id)
+        .eq("email", data.email.toLowerCase());
+    } catch (e) {
+      console.error("interest cleanup failed", e);
+    }
+
     // Sync to Brevo CRM (don't fail registration on CRM errors)
     try {
       const [firstName, ...rest] = data.name.trim().split(/\s+/);
