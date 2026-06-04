@@ -152,7 +152,10 @@ export const listMyCourseRegistrations = createServerFn({ method: "GET" })
 
 export const registerForSession = createServerFn({ method: "POST" })
   .inputValidator((input) => RegisterSchema.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    // user_id is optional — guest registration allowed
+    const userId = (context as { userId?: string } | undefined)?.userId ?? null;
+
     // Load session
     const { data: session, error: sessionErr } = await supabaseAdmin
       .from("course_sessions")
