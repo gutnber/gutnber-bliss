@@ -32,10 +32,17 @@ export const Route = createFileRoute("/cuenta")({
     ],
   }),
   beforeLoad: async ({ search }) => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) {
-      if (search.status === "success") return;
-      throw redirect({ to: "/login" });
+    // Allow the success landing (post-checkout) without an active session.
+    if (search.status === "success") return;
+    // Give Supabase a brief window to hydrate the session after OAuth
+    // round-trips before deciding to bounce to /login.
+    let user = (await supabase.auth.getUser()).data.user;
+    if (!user) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      user = sessionData.session?.user ?? null;
+    }
+    if (!user) {
+      throw redirect({ to: "/login", search: { redirect: "/cuenta" } });
     }
   },
   component: AccountPage,
