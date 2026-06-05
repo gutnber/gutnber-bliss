@@ -201,14 +201,16 @@ function AccountPage() {
       <div className="mt-8 rounded-2xl border border-border/60 bg-card p-6">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold">Suscripciones</h2>
-          <Button onClick={handlePortal} disabled={portalLoading} size="sm">
-            {portalLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <ExternalLink className="mr-2 h-4 w-4" />
-            )}
-            Administrar pago
-          </Button>
+          {subs.length > 0 && (
+            <Button onClick={handlePortal} disabled={portalLoading} size="sm">
+              {portalLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <ExternalLink className="mr-2 h-4 w-4" />
+              )}
+              Administrar pago
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
