@@ -175,16 +175,43 @@ function PreciosPage() {
       {addons && addons.length > 0 && (
         <FadeIn>
           <div className="mt-16">
-            <h2 className="text-2xl font-bold text-foreground">Servicios adicionales</h2>
-            <p className="mt-2 text-muted-foreground">Cotización aparte según el proyecto. Pregúntanos sin compromiso.</p>
+            <h2 className="text-2xl font-bold text-foreground">Servicios sueltos</h2>
+            <p className="mt-2 text-muted-foreground">Pago único o mensual, sin necesidad de un plan. Compra directo con tarjeta.</p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {addons.map((a) => {
-                const v = a.variants[0];
+                const sorted = [...a.variants].sort((x, y) => x.sort_order - y.sort_order);
                 return (
-                  <div key={a.id} className="rounded-xl border border-border/50 bg-card p-4 hover:border-primary/20">
-                    <p className="text-sm font-medium text-foreground">{a.title}</p>
-                    {a.description && <p className="mt-1 text-xs text-muted-foreground">{a.description}</p>}
-                    {v?.pricing_note && <p className="mt-1 text-xs text-muted-foreground italic">{v.pricing_note}</p>}
+                  <div key={a.id} className="flex flex-col rounded-xl border border-border/50 bg-card p-4 hover:border-primary/20">
+                    <p className="text-sm font-semibold text-foreground">{a.title}</p>
+                    {a.description && <p className="mt-1 text-xs text-muted-foreground line-clamp-3">{a.description}</p>}
+                    <div className="mt-3 flex flex-col gap-2">
+                      {sorted.map((v) => {
+                        const isQuote = v.billing_period === "quote" || (v.price_mxn ?? 0) === 0;
+                        const label = isQuote
+                          ? `${v.label ?? "Cotización"} — Contactar`
+                          : `${v.label ?? "Comprar"} — $${(v.price_mxn ?? 0).toLocaleString("es-MX")} MXN${v.billing_period === "monthly" ? "/mes" : v.billing_period === "annual" ? "/año" : ""}`;
+                        return (
+                          <Button
+                            key={v.id}
+                            size="sm"
+                            variant={v.is_default ? "default" : "outline"}
+                            disabled={loadingId === v.id}
+                            onClick={async () => {
+                              if (isQuote) { navigate({ to: "/contacto" }); return; }
+                              if (!user) {
+                                toast.info("Crea tu cuenta o inicia sesión para continuar.");
+                                navigate({ to: "/login", search: { redirect: "/precios" } });
+                                return;
+                              }
+                              await startCheckout(v.id, v.id);
+                            }}
+                          >
+                            {loadingId === v.id ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+                            {label}
+                          </Button>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
@@ -192,6 +219,7 @@ function PreciosPage() {
           </div>
         </FadeIn>
       )}
+
     </div>
   );
 }
