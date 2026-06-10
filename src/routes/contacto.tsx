@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FadeIn } from "@/components/FadeIn";
+import { BookingCalendar } from "@/components/BookingCalendar";
 import { submitContactLead } from "@/lib/contact.functions";
 
 export const Route = createFileRoute("/contacto")({
