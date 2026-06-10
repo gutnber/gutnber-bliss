@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import henryPhoto from "@/assets/henry-portrait.jpg";
+import henryPhoto from "@/assets/henry.png";
 
 /**
  * Henry portrait with a halftone-style dot grid that lights up purple
