@@ -17,7 +17,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { Footer } from "@/components/Footer";
 import { ChatWidget } from "@/components/ChatWidget";
 import { PageLoader } from "@/components/PageLoader";
-import { ClientOnly } from "@/components/ClientOnly";
+
 
 function NotFoundComponent() {
   return (
@@ -144,9 +144,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ScrollToTop />
-        <ClientOnly>
-          <PageLoader />
-        </ClientOnly>
+        <PageLoader />
         <div className="paper-grain flex min-h-screen flex-col">
           <Navbar />
           <main className="flex-1">

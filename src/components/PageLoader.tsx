@@ -5,14 +5,14 @@ import { BraceMark } from "@/components/BraceMark";
  * Full-screen intro loader using the Gutnber mark.
  * Auto-hides after `duration` ms; locks scroll while visible.
  */
-export function PageLoader({ duration = 1400 }: { duration?: number }) {
+export function PageLoader({ duration = 900 }: { duration?: number }) {
   const [visible, setVisible] = useState(true);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const leaveAt = setTimeout(() => setLeaving(true), duration - 350);
+    const leaveAt = setTimeout(() => setLeaving(true), duration - 250);
     const gone = setTimeout(() => {
       setVisible(false);
       document.body.style.overflow = prev;
