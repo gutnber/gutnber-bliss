@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FadeIn } from "@/components/FadeIn";
+import { BookingCalendar } from "@/components/BookingCalendar";
 import { submitContactLead } from "@/lib/contact.functions";
 
 export const Route = createFileRoute("/contacto")({
@@ -222,16 +223,8 @@ function ContactoPage() {
               </div>
             </a>
 
-            {/* Calendly placeholder */}
-            <div className="rounded-2xl border border-border/50 bg-card p-6">
-              <h2 className="text-lg font-semibold text-card-foreground">Agenda una llamada</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Usa nuestro calendario para reservar un espacio con Henry.
-              </p>
-              <div className="mt-4 flex h-48 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">
-                <p>Calendly embed — configúralo en /admin</p>
-              </div>
-            </div>
+            <BookingCalendar />
+
           </div>
         </FadeIn>
       </div>
