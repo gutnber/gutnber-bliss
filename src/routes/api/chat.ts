@@ -38,7 +38,13 @@ function isAllowedOrigin(request: Request): boolean {
   try {
     const host = new URL(origin).hostname.toLowerCase();
     if (ALLOWED_ORIGIN_HOSTS.has(host)) return true;
-    if (host.endsWith(".lovable.app") || host.endsWith(".lovable.dev")) return true;
+    if (
+      host.endsWith(".lovable.app") ||
+      host.endsWith(".lovable.dev") ||
+      host.endsWith(".lovableproject.com")
+    ) {
+      return true;
+    }
     return false;
   } catch {
     return false;
