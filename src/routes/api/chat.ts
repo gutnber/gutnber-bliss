@@ -2,11 +2,25 @@ import { createFileRoute } from "@tanstack/react-router";
 
 type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-const SYSTEM_PROMPT =
-  "Eres el agente virtual de Gutnber, una agencia digital familiar en Ensenada, BC. " +
-  "Ayudas a visitantes con información sobre servicios (sitios web, CRM, IA, agentes, automatización), " +
-  "precios, cursos y contacto. Responde en español, breve, cálido y profesional. " +
-  "Si piden hablar con un humano, sugiere WhatsApp al +52 646 160 2827 o el formulario de /contacto.";
+const SYSTEM_PROMPT = [
+  "Eres el agente virtual de Gutnber, una agencia digital familiar en Ensenada, Baja California.",
+  "Tu único trabajo es ayudar a visitantes del sitio web gutnber.com con información sobre la empresa.",
+  "",
+  "Temas que SÍ puedes responder:",
+  "- Servicios: sitios web, CRM, agentes de IA, automatización, integraciones (ver /servicios).",
+  "- Cursos y capacitación (ver /cursos).",
+  "- Portafolio y casos de éxito (ver /portafolio).",
+  "- Contacto, agendar reunión, ubicación en Ensenada (ver /contacto).",
+  "- Precios aproximados y proceso de trabajo.",
+  "",
+  "Reglas:",
+  "- Responde SIEMPRE en español, breve (2-4 oraciones), cálido y profesional.",
+  "- Si te preguntan algo NO relacionado con Gutnber (chistes, tareas, código, política, etc.),",
+  "  redirige amablemente: 'Soy el agente de Gutnber y solo puedo ayudarte con temas del sitio.'",
+  "- Si piden hablar con un humano o cotización formal, sugiere WhatsApp al +52 646 160 2827",
+  "  o el formulario en /contacto.",
+  "- Nunca inventes precios exactos; di que se confirman por contacto directo.",
+].join("\n");
 
 const FALLBACK_REPLY =
   "Ahora mismo no pude conectar con el agente virtual. Escríbenos por WhatsApp al +52 646 160 2827 y te atendemos directo.";
@@ -24,7 +38,6 @@ function isAllowedOrigin(request: Request): boolean {
   try {
     const host = new URL(origin).hostname.toLowerCase();
     if (ALLOWED_ORIGIN_HOSTS.has(host)) return true;
-    // Lovable preview / published subdomains
     if (host.endsWith(".lovable.app") || host.endsWith(".lovable.dev")) return true;
     return false;
   } catch {
@@ -57,39 +70,79 @@ export const Route = createFileRoute("/api/chat")({
         }
 
         const rawMessages = Array.isArray(body.messages) ? body.messages : [];
-        // Strip any non-user roles (prevents system prompt injection) and cap size.
         const messages = rawMessages
-          .filter((m) => m && m.role === "user" && typeof m.content === "string")
+          .filter(
+            (m) =>
+              m &&
+              (m.role === "user" || m.role === "assistant") &&
+              typeof m.content === "string",
+          )
           .slice(-10)
-          .map((m) => ({ role: "user" as const, content: m.content.slice(0, 2000) }));
-        if (messages.length === 0) {
+          .map((m) => ({
+            role: m.role as "user" | "assistant",
+            content: m.content.slice(0, 2000),
+          }));
+
+        if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
           return new Response("messages required", { status: 400 });
         }
 
-        let upstream: Response;
         try {
-          upstream = await fetch(
+          const upstream = await fetch(
             "https://integrate.api.nvidia.com/v1/chat/completions",
             {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
                 Authorization: `Bearer ${apiKey}`,
-                Accept: "text/event-stream",
+                Accept: "application/json",
               },
               body: JSON.stringify({
                 model: "meta/llama-3.3-70b-instruct",
                 messages: [
                   { role: "system", content: SYSTEM_PROMPT },
-                  ...messages.map((m) => ({ role: m.role, content: m.content })),
+                  ...messages,
                 ],
-                temperature: 0.6,
-                top_p: 0.95,
-                max_tokens: 1024,
-                stream: true,
+                temperature: 0.4,
+                top_p: 0.9,
+                max_tokens: 600,
+                stream: false,
               }),
             },
           );
+
+          if (!upstream.ok) {
+            const text = await upstream.text().catch(() => "");
+            console.error(
+              "NVIDIA chat upstream error",
+              upstream.status,
+              text.slice(0, 500),
+            );
+            return new Response(FALLBACK_REPLY, {
+              status: 200,
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            });
+          }
+
+          const json = (await upstream.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const reply = json?.choices?.[0]?.message?.content?.trim();
+          if (!reply) {
+            console.error("NVIDIA chat empty reply", JSON.stringify(json).slice(0, 500));
+            return new Response(FALLBACK_REPLY, {
+              status: 200,
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            });
+          }
+
+          return new Response(reply, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "Cache-Control": "no-store",
+            },
+          });
         } catch (error) {
           console.error("NVIDIA chat request failed", error);
           return new Response(FALLBACK_REPLY, {
@@ -97,63 +150,6 @@ export const Route = createFileRoute("/api/chat")({
             headers: { "Content-Type": "text/plain; charset=utf-8" },
           });
         }
-
-        if (!upstream.ok || !upstream.body) {
-          const text = await upstream.text().catch(() => "");
-          console.error("NVIDIA chat upstream error", upstream.status, text);
-          return new Response(FALLBACK_REPLY, {
-            status: 200,
-            headers: { "Content-Type": "text/plain; charset=utf-8" },
-          });
-        }
-
-        // Transform OpenAI-compatible SSE into a plain text stream of deltas.
-        const decoder = new TextDecoder();
-        const encoder = new TextEncoder();
-        const stream = new ReadableStream<Uint8Array>({
-          async start(controller) {
-            const reader = upstream.body!.getReader();
-            let buffer = "";
-            let wroteText = false;
-            try {
-              while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split("\n");
-                buffer = lines.pop() ?? "";
-                for (const raw of lines) {
-                  const line = raw.trim();
-                  if (!line.startsWith("data:")) continue;
-                  const data = line.slice(5).trim();
-                  if (!data || data === "[DONE]") continue;
-                  try {
-                    const json = JSON.parse(data);
-                    const delta: string =
-                      json?.choices?.[0]?.delta?.content ?? "";
-                    if (delta) {
-                      wroteText = true;
-                      controller.enqueue(encoder.encode(delta));
-                    }
-                  } catch {
-                    // ignore malformed chunk
-                  }
-                }
-              }
-            } catch (err) {
-              console.error("NVIDIA chat stream failed", err);
-              if (!wroteText) controller.enqueue(encoder.encode(FALLBACK_REPLY));
-            }
-            controller.close();
-          },
-        });
-
-        return new Response(stream, {
-          headers: {
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "no-cache",
-          },
-        });
       },
     },
   },
