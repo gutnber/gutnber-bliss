@@ -14,6 +14,7 @@ import {
   GripVertical, ChevronDown, ChevronRight, Trash2, Plus, Loader2, Star,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   listProducts, createProduct, updateProduct, deleteProduct, reorderProducts,
   createVariant, updateVariant, deleteVariant,
@@ -148,6 +149,13 @@ export function ProductCatalog() {
                     if (next.has(p.id)) next.delete(p.id); else next.add(p.id);
                     setExpanded(next);
                   }}
+                  onCollapse={() => {
+                    setExpanded((prev) => {
+                      const n = new Set(prev);
+                      n.delete(p.id);
+                      return n;
+                    });
+                  }}
                   onRefresh={refresh}
                 />
               ))}
@@ -159,8 +167,8 @@ export function ProductCatalog() {
   );
 }
 
-function ProductCard({ product, expanded, onToggle, onRefresh }: {
-  product: ProductFull; expanded: boolean; onToggle: () => void; onRefresh: () => void;
+function ProductCard({ product, expanded, onToggle, onCollapse, onRefresh }: {
+  product: ProductFull; expanded: boolean; onToggle: () => void; onCollapse: () => void; onRefresh: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: product.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
@@ -214,12 +222,25 @@ function ProductCard({ product, expanded, onToggle, onRefresh }: {
         </div>
       </div>
 
-      {expanded && <ProductEditor product={product} onRefresh={onRefresh} />}
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key="editor"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            style={{ overflow: "hidden" }}
+          >
+            <ProductEditor product={product} onRefresh={onRefresh} onSaved={onCollapse} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh: () => void }) {
+function ProductEditor({ product, onRefresh, onSaved }: { product: ProductFull; onRefresh: () => void; onSaved?: () => void }) {
   const [draft, setDraft] = useState({
     title: product.title,
     subtitle: product.subtitle ?? "",
@@ -258,6 +279,7 @@ function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh
       }
       toast.success("Producto guardado");
       onRefresh();
+      onSaved?.();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
