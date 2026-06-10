@@ -67,7 +67,7 @@ export const sendContactTestEmail = createServerFn({ method: "POST" })
       status: res.status,
       from,
       to,
-      response: parsed,
+      response: body.slice(0, 2000),
       error: res.ok ? null : `Resend respondió ${res.status}`,
     };
   });
