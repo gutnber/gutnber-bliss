@@ -1,19 +1,9 @@
-## Collapse on save (admin product editor)
+Detecté la causa: la conexión actual llamada **Gutnber Resend** sigue viendo en Resend solo el dominio verificado **inma.mx**, no **gutnber.com**. Por eso Resend rechaza cualquier envío desde `ayuda@gutnber.com`, aunque el dominio esté verificado en otro panel/cuenta de Resend.
 
-**Problem:** `ProductEditor.save()` shows a toast and refreshes, but the expanded editor panel stays open, so the click feels half-finished.
+Plan:
+1. Reconectar de nuevo el conector de Resend, asegurándose de iniciar sesión en la cuenta/workspace de Resend donde aparece `gutnber.com` como **Verified**.
+2. Validar inmediatamente la conexión consultando los dominios visibles por esa API key; debe aparecer `gutnber.com` con estado `verified`.
+3. Ejecutar el botón **Enviar prueba** en `/admin` para confirmar que Resend responde OK.
+4. Si aún aparece solo `inma.mx`, la conexión quedó enlazada otra vez a la cuenta equivocada; entonces hay que crear/seleccionar una API key en Resend perteneciente al workspace correcto de `gutnber.com`.
 
-**Fix in `src/components/admin/ProductCatalog.tsx`:**
-
-1. Add an `onSaved` prop to `ProductEditor` (optional `() => void`). Call it right after `toast.success("Producto guardado")` and `onRefresh()` in the existing `save()` handler. No other behavior changes.
-
-2. In `ProductCard`, accept an `onCollapse` prop and pass `onSaved={onCollapse}` down to `<ProductEditor />`. `onToggle` stays for the header chevron (it toggles); `onCollapse` is a one-way "close this card".
-
-3. In the parent list (around line 142), pass:
-   - `onCollapse={() => setExpanded(prev => { const n = new Set(prev); n.delete(p.id); return n; })}`
-   - keep the existing `onToggle` as-is.
-
-4. Wrap the `{expanded && <ProductEditor … />}` mount in a Framer Motion `<AnimatePresence>` + `motion.div` with `initial={{ height: 0, opacity: 0 }}`, `animate={{ height: "auto", opacity: 1 }}`, `exit={{ height: 0, opacity: 0 }}`, `transition={{ duration: 0.25, ease: "easeOut" }}`, `style={{ overflow: "hidden" }}` — so the collapse on save (and on chevron click) animates closed instead of snapping. Framer Motion is already a dependency.
-
-Toast color is already correct: `toast.success` from sonner renders green by default — no toast changes needed.
-
-**Files touched:** `src/components/admin/ProductCatalog.tsx` only.
+No propongo cambios de código todavía: el error viene de la credencial/conexión, no del formulario.
