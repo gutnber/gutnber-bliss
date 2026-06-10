@@ -61,10 +61,6 @@ export const sendContactTestEmail = createServerFn({ method: "POST" })
     });
 
     const body = await res.text().catch(() => "");
-    let parsed: unknown = body;
-    try {
-      parsed = JSON.parse(body);
-    } catch {}
 
     return {
       ok: res.ok,
