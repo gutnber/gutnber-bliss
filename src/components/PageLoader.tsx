@@ -34,7 +34,13 @@ export function PageLoader({ duration = 900 }: { duration?: number }) {
       aria-hidden="true"
     >
       {/* halftone grain wash */}
-      <div className="pointer-events-none absolute inset-0 halftone" style={{ opacity: 0.1 }} />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: "radial-gradient(color-mix(in oklab, var(--ink) 10%, transparent) 1px, transparent 1.4px)",
+          backgroundSize: "6px 6px",
+        }}
+      />
 
       <div className="relative flex flex-col items-center gap-6">
         {/* rotating ring */}
