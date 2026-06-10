@@ -279,6 +279,7 @@ function ProductEditor({ product, onRefresh, onSaved }: { product: ProductFull; 
       }
       toast.success("Producto guardado");
       onRefresh();
+      onSaved?.();
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
