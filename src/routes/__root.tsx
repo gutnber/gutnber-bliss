@@ -144,9 +144,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ScrollToTop />
-        <ClientOnly>
-          <PageLoader />
-        </ClientOnly>
+        <PageLoader />
         <div className="paper-grain flex min-h-screen flex-col">
           <Navbar />
           <main className="flex-1">
