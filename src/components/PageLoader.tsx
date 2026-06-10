@@ -34,7 +34,7 @@ export function PageLoader({ duration = 900 }: { duration?: number }) {
       aria-hidden="true"
     >
       {/* halftone grain wash */}
-      <div className="pointer-events-none absolute inset-0 halftone opacity-20" />
+      <div className="pointer-events-none absolute inset-0 halftone opacity-10" />
 
       <div className="relative flex flex-col items-center gap-6">
         {/* rotating ring */}
