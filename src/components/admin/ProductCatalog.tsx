@@ -167,8 +167,8 @@ export function ProductCatalog() {
   );
 }
 
-function ProductCard({ product, expanded, onToggle, onRefresh }: {
-  product: ProductFull; expanded: boolean; onToggle: () => void; onRefresh: () => void;
+function ProductCard({ product, expanded, onToggle, onCollapse, onRefresh }: {
+  product: ProductFull; expanded: boolean; onToggle: () => void; onCollapse: () => void; onRefresh: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: product.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
