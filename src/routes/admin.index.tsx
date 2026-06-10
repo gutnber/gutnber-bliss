@@ -66,6 +66,92 @@ function AdminOverview() {
           </Link>
         ))}
       </div>
+
+      <EmailHealthCheck />
+    </div>
+  );
+}
+
+function EmailHealthCheck() {
+  const send = useServerFn(sendContactTestEmail);
+  const [to, setTo] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{
+    ok: boolean;
+    status: number;
+    from: string | null;
+    to: string | null;
+    response?: string;
+    error: string | null;
+  } | null>(null);
+
+  const run = async () => {
+    setLoading(true);
+    setResult(null);
+    try {
+      const res = await send({ data: to.trim() ? { to: to.trim() } : {} });
+      setResult(res);
+      if (res.ok) toast.success(`Correo de prueba enviado a ${res.to}`);
+      else toast.error(res.error ?? "Falló el envío");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Error desconocido";
+      setResult({ ok: false, status: 0, from: null, to: null, error: msg });
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mt-10 rounded-2xl border border-border/60 bg-card p-5">
+      <div className="flex items-center gap-2">
+        <Mail className="h-5 w-5 text-muted-foreground" />
+        <h2 className="text-base font-semibold">Diagnóstico de correo (Resend)</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Envía un correo de prueba para verificar que Resend acepta el request y entrega el mensaje. Deja vacío
+        para enviar al destinatario por defecto.
+      </p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <Input
+          type="email"
+          placeholder="destinatario@ejemplo.com (opcional)"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          className="sm:max-w-xs"
+        />
+        <Button onClick={run} disabled={loading}>
+          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+          Enviar prueba
+        </Button>
+      </div>
+      {result && (
+        <div
+          className={`mt-4 rounded-lg border p-3 text-sm ${
+            result.ok
+              ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
+              : "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-300"
+          }`}
+        >
+          <div className="flex items-center gap-2 font-medium">
+            {result.ok ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+            {result.ok ? "Resend aceptó el envío" : "Resend rechazó el envío"}
+            <span className="ml-2 rounded bg-foreground/10 px-1.5 py-0.5 font-mono text-xs">
+              {result.status || "ERR"}
+            </span>
+          </div>
+          <div className="mt-2 grid gap-1 text-xs text-foreground/80">
+            {result.from && <div><span className="text-muted-foreground">From:</span> {result.from}</div>}
+            {result.to && <div><span className="text-muted-foreground">To:</span> {result.to}</div>}
+            {result.error && <div><span className="text-muted-foreground">Error:</span> {result.error}</div>}
+            {result.response && (
+              <pre className="mt-1 max-h-40 overflow-auto rounded bg-foreground/5 p-2 text-[11px] leading-relaxed">
+                {result.response}
+              </pre>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
