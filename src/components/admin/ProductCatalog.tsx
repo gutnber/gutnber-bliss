@@ -240,7 +240,7 @@ function ProductCard({ product, expanded, onToggle, onCollapse, onRefresh }: {
   );
 }
 
-function ProductEditor({ product, onRefresh }: { product: ProductFull; onRefresh: () => void }) {
+function ProductEditor({ product, onRefresh, onSaved }: { product: ProductFull; onRefresh: () => void; onSaved?: () => void }) {
   const [draft, setDraft] = useState({
     title: product.title,
     subtitle: product.subtitle ?? "",
