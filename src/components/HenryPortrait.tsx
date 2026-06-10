@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import henryPhoto from "@/assets/henry-portrait.jpg";
-import { BraceMark as Brace } from "@/components/BraceMark";
 
 /**
  * Henry portrait with a halftone-style dot grid that lights up purple
