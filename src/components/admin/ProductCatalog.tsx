@@ -149,6 +149,13 @@ export function ProductCatalog() {
                     if (next.has(p.id)) next.delete(p.id); else next.add(p.id);
                     setExpanded(next);
                   }}
+                  onCollapse={() => {
+                    setExpanded((prev) => {
+                      const n = new Set(prev);
+                      n.delete(p.id);
+                      return n;
+                    });
+                  }}
                   onRefresh={refresh}
                 />
               ))}
