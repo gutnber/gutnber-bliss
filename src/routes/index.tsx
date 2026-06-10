@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import henryPhoto from "@/assets/henry.png";
+import { HenryPortrait } from "@/components/HenryPortrait";
 import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, type SiteSection } from "@/lib/catalog-api";
 import { ShaderBackdrop } from "@/components/ShaderBackdrop";
 import { ClientOnly } from "@/components/ClientOnly";
@@ -167,39 +167,23 @@ function Index() {
       <section className="border-y border-foreground/20 bg-foreground text-background">
 
         <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-12">
-          <div className="lg:col-span-5 relative">
-            <div className="relative aspect-square overflow-hidden border border-background/20">
-              <img
-                src={henryPhoto}
-                alt="Henry — Fundador de Gutnber"
-                width={800}
-                height={800}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover grayscale contrast-125 mix-blend-screen opacity-90"
-              />
-              <div className="absolute inset-0 halftone opacity-15 mix-blend-difference" />
-              <div className="absolute bottom-3 left-3 text-[10px] uppercase tracking-[0.3em] text-background/80">
-                <Brace>SUBJECT · HENRY · FUNDADOR</Brace>
-              </div>
-            </div>
-          </div>
+          <HenryPortrait />
           <div className="lg:col-span-7 flex flex-col justify-center">
             <div className="text-[10px] uppercase tracking-[0.3em] text-background/60">
               003 — <Brace>FILOSOFIA</Brace>
             </div>
             <h2 className="bignum mt-6 text-[clamp(2.25rem,5vw,4.5rem)]">
               <Brace>NO VENDEMOS</Brace>
+              <span className="italic font-light"> servicios.</span>
               <br />
-              <span className="italic font-light">servicios.</span>
-              <br />
-              <Brace>HEREDAMOS</Brace>
-              <span className="ml-3 italic font-light">oficio.</span>
+              <Brace>CREAMOS</Brace>
+              <span className="italic font-light"> sistemas que heredan oficios.</span>
             </h2>
             <p className="mt-6 max-w-xl text-sm text-background/75 sm:text-base">
               <Brace>
-                30 años en IT. 20 en diseño. Una familia en Ensenada que trata cada marca
-                como si fuera la propia. Tú, Henry, y obra terminada.
+                Sistemas que «aprenden» o incorporan las habilidades de un oficio humano —
+                como un sistema de automatización que hereda el trabajo de un diseñador,
+                contador, vendedor, etc.
               </Brace>
             </p>
             <div className="mt-10 grid grid-cols-3 gap-6 border-t border-background/20 pt-6 text-xs">
