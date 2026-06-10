@@ -14,6 +14,7 @@ import {
   GripVertical, ChevronDown, ChevronRight, Trash2, Plus, Loader2, Star,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   listProducts, createProduct, updateProduct, deleteProduct, reorderProducts,
   createVariant, updateVariant, deleteVariant,
