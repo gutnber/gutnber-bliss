@@ -1,39 +1,47 @@
-# Filosofía: copy update + animated photo
+# Premium pass: loader + Henry portrait
 
-## 1. Copy changes (`src/routes/index.tsx`, section 003)
+## 1. Stop the FOUC before the loader
 
-Replace the H2 (lines 191–198):
-- Before: `{NO VENDEMOS} servicios. {HEREDAMOS} oficio.`
-- After: `{NO VENDEMOS} servicios. {CREAMOS} sistemas que heredan oficios.`
-  - Keep the same brutalist rhythm: braces on the verbs, italic light for the rest.
+**Problem:** `PageLoader` is wrapped in `<ClientOnly>` inside `__root.tsx`, so SSR ships the full page (hero, reviews, footer) and the loader only mounts after hydration → user sees content flash, then loader, then content again.
 
-Replace the paragraph (lines 199–204):
-- After: "Sistemas que «aprenden» o incorporan las habilidades de un oficio humano — como un sistema de automatización que hereda el trabajo de un diseñador, contador, vendedor, etc."
+**Fix in `src/routes/__root.tsx`:** render `<PageLoader />` directly, no `ClientOnly`. The component already guards its timers behind `useEffect`, so SSR safely emits the overlay markup (a `fixed inset-0 z-[100] bg-background` shell) as part of the initial HTML — it covers the page from first paint until JS fades it out. Drop the now-unused `ClientOnly` import if nothing else needs it.
 
-## 2. Animated photo block (lines 170–186)
+**Fix in `src/components/PageLoader.tsx`:** shorten `duration` default to `900ms` and start `leaving` at `duration - 250`. The overlay no longer needs to "wait for content" because content is already SSR'd underneath; the loader just needs to feel intentional, not slow.
 
-Extract the photo `<div>` into a new component `src/components/HenryPortrait.tsx` so the index file stays clean. The component renders the existing `<img>` plus two overlays driven by Motion / requestAnimationFrame:
+## 2. Henry portrait — kill the orange line, animate the real border
 
-### a. Purple-dot grid (mouse-reactive)
+**Problem:**
+- The `motion.span` beam (orange `var(--marker)`) reads as a stray vertical bar to the left of the photo.
+- `loading="lazy"` on an above-the-fold image stalls paint.
+- The user wants the existing 1px gray frame to *itself* feel alive, not a new beam on top.
 
-- Absolute `<canvas>` over the image, sized to the container via `ResizeObserver`.
-- Draw a grid of dots matching the existing halftone cadence (~12px spacing, radius ~1.2px) in `var(--ink)` at low alpha so it reads as part of the watermark.
-- On `pointermove`, store mouse position in a ref; in the RAF loop, for each dot compute distance to the mouse and, within ~80px, lerp its color toward purple (`oklch(0.68 0.22 305)`) and scale radius up. Dots fade back when the mouse leaves.
-- `pointerleave` clears the highlight; respect `prefers-reduced-motion` by skipping the RAF loop entirely.
+**Fix in `src/components/HenryPortrait.tsx`:**
 
-### b. Border sweep (left→right)
+- Remove the `motion.span` beam block entirely.
+- Set `loading="eager"` and `fetchPriority="high"` on the `<img>` so it paints immediately.
+- Replace the static `border border-background/20` with a frame layer that paints the same hairline gray rectangle AND a traveling highlight on top:
+  - Outer wrapper keeps `aspect-square overflow-hidden` (no border class).
+  - Add an absolutely-positioned `<span>` `inset-0 pointer-events-none` with `border border-background/20` — this is the resting hairline.
+  - Add a second overlay `<span>` `inset-0 pointer-events-none` that draws a perimeter trace. Implementation: four 1px lines (top/right/bottom/left), each with a thin moving gradient (`background: linear-gradient(90deg, transparent, oklch(0.92 0 0 / 0.9), transparent)` for horizontal; `linear-gradient(180deg, …)` for vertical), masked with a `background-size: 30% 100%` and animated via Motion's `backgroundPosition` from `-30% 0` to `130% 0` (and the vertical analogues) on a synchronized 3.2s loop with sequential delays so the highlight visibly travels around the frame, left → top-right → down → bottom-left. Color uses neutral light (`oklch(0.92 0 0)`), NOT the orange marker, so it reads as the gray border brightening, not as a separate beam.
+  - Result: the existing thin gray frame stays visible at rest; a soft white highlight sweeps along it.
 
-- Absolute overlay with a thin `::before`/`<span>` line (1px tall on top, 1px on bottom, 1px wide on sides composed via four spans) animated with Motion's `animate` looping `x: ["-100%", "100%"]` over ~2.4s, easing `linear`, infinite.
-- Use the marker accent (`var(--marker)`) with low opacity glow (`box-shadow: 0 0 8px var(--marker)`) so it reads as a scanning beam over the existing `border-background/20`.
-- Wrap inside `overflow-hidden` so the beam clips to the frame.
+## 3. Dot grid — thinner dots, colored halo ring around cursor
 
-The `<Brace>SUBJECT · HENRY · FUNDADOR</Brace>` label and existing halftone overlay stay untouched; the new canvas sits between the image and the label.
+**Fix in `HenryPortrait.tsx` canvas loop:**
 
-## 3. No other files touched
+- Drop dot sizes: `BASE_R = 0.55`, `HOT_R = 1.4` (was 1.1 / 2.6).
+- Reduce base alpha to `0.12` so the grid is a whisper at rest.
+- Tighten influence radius to `RADIUS = 70`.
+- After drawing dots, draw a **halo ring** at the cursor position when `mouse.active`:
+  - Soft inner ring: `arc(mouse.x, mouse.y, 38, …)` with `ctx.strokeStyle = "oklch(0.68 0.22 305 / 0.55)"`, `lineWidth = 1.25`.
+  - Outer glow ring: `arc(mouse.x, mouse.y, 56, …)` with `oklch(0.68 0.22 305 / 0.25)`, `lineWidth = 1`.
+  - Use `ctx.shadowColor = "oklch(0.68 0.22 305)"`, `shadowBlur = 18` for the inner stroke only, then reset.
+- Smooth the cursor: store `target.x/y` from pointer events and lerp `mouse.x/y` toward it in the RAF tick (factor `0.18`) so the halo glides instead of snapping.
+- Keep `prefers-reduced-motion` guard: when reduced, skip the RAF loop and never draw the halo.
 
-No backend, schema, or routing changes. Pure presentation update inside the existing 003 section.
+## 4. Files touched
+- `src/routes/__root.tsx` — unwrap `PageLoader` from `ClientOnly`.
+- `src/components/PageLoader.tsx` — shorter duration, snappier fade.
+- `src/components/HenryPortrait.tsx` — remove beam, eager image, animated perimeter trace, thinner dots, halo ring, eased cursor.
 
-## Technical notes
-- New file: `src/components/HenryPortrait.tsx` (client component, uses `useRef` + `useEffect` for canvas; Motion already in deps for the border beam).
-- Edited file: `src/routes/index.tsx` (swap copy in section 003, replace inline photo markup with `<HenryPortrait />`).
-- Purple highlight token: inline `oklch(0.68 0.22 305)` for now (one-off accent); promote to a CSS var only if reused.
+No backend, schema, or route changes.
