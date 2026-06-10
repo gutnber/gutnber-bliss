@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import henryPhoto from "@/assets/henry.png";
+import { HenryPortrait } from "@/components/HenryPortrait";
 import { listVisibleSections, listVisibleBlocks, listVisibleProductsByTypes, type SiteSection } from "@/lib/catalog-api";
 import { ShaderBackdrop } from "@/components/ShaderBackdrop";
 import { ClientOnly } from "@/components/ClientOnly";
