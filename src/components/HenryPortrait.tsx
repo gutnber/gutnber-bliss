@@ -144,7 +144,7 @@ export function HenryPortrait() {
         </div>
 
         <div className="absolute bottom-3 left-3 text-[10px] uppercase tracking-[0.3em] text-background/80">
-          <Brace>SUBJECT · HENRY · FUNDADOR</Brace>
+          <span className="brace">SUBJECT · HENRY · FUNDADOR</span>
         </div>
       </div>
     </div>
