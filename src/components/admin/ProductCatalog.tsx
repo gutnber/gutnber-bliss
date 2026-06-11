@@ -358,7 +358,9 @@ function VariantsEditor({ product, onRefresh }: { product: ProductFull; onRefres
   );
 }
 
-function VariantRow({ variant, isAddon, onRefresh }: { variant: ProductVariant; isAddon: boolean; onRefresh: () => void }) {
+const USD_RATE = 20; // 1 USD ≈ 20 MXN — referencia visual para el admin
+
+function VariantRow({ variant, onRefresh }: { variant: ProductVariant; isAddon: boolean; onRefresh: () => void }) {
   const [v, setV] = useState(variant);
   const save = async (patch: Partial<ProductVariant>) => {
     const next = { ...v, ...patch };
@@ -367,34 +369,108 @@ function VariantRow({ variant, isAddon, onRefresh }: { variant: ProductVariant; 
   };
   const isQuote = v.billing_period === "quote";
   const isFree = v.billing_period === "free";
+  const priceDisabled = isFree || isQuote;
+  const usd = v.price_mxn && v.price_mxn > 0 ? Math.round(v.price_mxn / USD_RATE) : 0;
 
   return (
-    <div className="grid items-center gap-2 rounded-lg bg-muted/30 p-2 sm:grid-cols-12">
-      <Input className="sm:col-span-3" placeholder="Etiqueta (ej: Mensual)" value={v.label ?? ""} onChange={(e) => save({ label: e.target.value })} />
-      <Select value={v.billing_period} onValueChange={(val) => save({ billing_period: val as BillingPeriod })}>
-        <SelectTrigger className="sm:col-span-2"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="monthly">Mensual</SelectItem>
-          <SelectItem value="annual">Anual</SelectItem>
-          <SelectItem value="one_time">Pago único</SelectItem>
-          <SelectItem value="free">Gratis</SelectItem>
-          <SelectItem value="quote">Cotización</SelectItem>
-        </SelectContent>
-      </Select>
-      <div className="sm:col-span-2">
-        {isQuote || isAddon ? (
-          <Input placeholder="Nota de precio" value={v.pricing_note ?? ""} onChange={(e) => save({ pricing_note: e.target.value })} />
-        ) : (
-          <Input type="number" placeholder="0" disabled={isFree} value={v.price_mxn ?? 0} onChange={(e) => save({ price_mxn: Number(e.target.value) || 0 })} />
-        )}
+    <div className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4">
+      {/* Top row: identidad de la variante */}
+      <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto_auto]">
+        <div>
+          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Etiqueta
+          </label>
+          <Input placeholder="Ej: Básico, Pro, Mensual" value={v.label ?? ""} onChange={(e) => save({ label: e.target.value })} />
+        </div>
+        <div>
+          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Periodo
+          </label>
+          <Select value={v.billing_period} onValueChange={(val) => save({ billing_period: val as BillingPeriod })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="monthly">Mensual</SelectItem>
+              <SelectItem value="annual">Anual</SelectItem>
+              <SelectItem value="one_time">Pago único</SelectItem>
+              <SelectItem value="free">Gratis</SelectItem>
+              <SelectItem value="quote">Cotización</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <label className="flex items-end gap-2 pb-2 text-xs">
+          <Checkbox checked={v.is_default} onCheckedChange={(c) => save({ is_default: !!c })} /> Default
+        </label>
+        <button
+          onClick={async () => { if (!confirm("¿Eliminar variante?")) return; try { await deleteVariant(v.id); onRefresh(); } catch (e) { toast.error((e as Error).message); } }}
+          className="self-end pb-2 text-muted-foreground hover:text-destructive"
+          aria-label="Eliminar variante"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
       </div>
-      <Input className="sm:col-span-3" placeholder="Stripe Price ID (opcional)" value={v.stripe_price_id ?? ""} onChange={(e) => save({ stripe_price_id: e.target.value || null })} disabled={isFree || isQuote} />
-      <label className="flex items-center gap-1 text-xs sm:col-span-1">
-        <Checkbox checked={v.is_default} onCheckedChange={(c) => save({ is_default: !!c })} /> Default
-      </label>
-      <button onClick={async () => { if (!confirm("¿Eliminar variante?")) return; try { await deleteVariant(v.id); onRefresh(); } catch (e) { toast.error((e as Error).message); } }} className="text-muted-foreground hover:text-destructive sm:col-span-1 justify-self-end">
-        <Trash2 className="h-4 w-4" />
-      </button>
+
+      {/* CAJA DE PRECIO — visualmente destacada */}
+      <div className={`rounded-lg border-2 p-4 transition-colors ${
+        priceDisabled
+          ? "border-dashed border-border bg-background/40"
+          : "border-emerald-500/40 bg-emerald-500/5"
+      }`}>
+        <div className="mb-2 flex items-center justify-between">
+          <label className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            💰 Precio (MXN)
+          </label>
+          {!priceDisabled && v.price_mxn && v.price_mxn > 0 ? (
+            <span className="text-[11px] font-medium text-muted-foreground">
+              ≈ USD ${usd.toLocaleString("en-US")}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-2xl font-semibold text-muted-foreground">$</span>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={100}
+            placeholder={isFree ? "Gratis" : isQuote ? "Sin precio fijo" : "1500"}
+            disabled={priceDisabled}
+            value={v.price_mxn ?? ""}
+            onChange={(e) => save({ price_mxn: e.target.value === "" ? null : Number(e.target.value) })}
+            className="h-12 text-xl font-semibold tracking-tight"
+          />
+          <span className="text-sm font-medium text-muted-foreground">MXN</span>
+        </div>
+        {priceDisabled ? (
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            {isFree ? "Esta variante es gratis." : "Esta variante se ofrece bajo cotización — usa la nota debajo."}
+          </p>
+        ) : null}
+      </div>
+
+      {/* Extras: nota + Stripe */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Nota de precio (opcional)
+          </label>
+          <Input
+            placeholder="Ej: según volumen, +IVA, desde…"
+            value={v.pricing_note ?? ""}
+            onChange={(e) => save({ pricing_note: e.target.value || null })}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Stripe Price ID (opcional)
+          </label>
+          <Input
+            placeholder="price_…"
+            value={v.stripe_price_id ?? ""}
+            onChange={(e) => save({ stripe_price_id: e.target.value || null })}
+            disabled={priceDisabled}
+          />
+        </div>
+      </div>
     </div>
   );
 }
