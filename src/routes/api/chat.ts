@@ -95,7 +95,7 @@ export const Route = createFileRoute("/api/chat")({
 
         try {
           const upstream = await fetch(
-            "https://integrate.api.nvidia.com/v1/chat/completions",
+            "https://api.minimax.io/v1/text/chatcompletion_v2",
             {
               method: "POST",
               headers: {
@@ -104,14 +104,14 @@ export const Route = createFileRoute("/api/chat")({
                 Accept: "application/json",
               },
               body: JSON.stringify({
-                model: "meta/llama-3.3-70b-instruct",
+                model: "MiniMax-M3",
                 messages: [
                   { role: "system", content: SYSTEM_PROMPT },
                   ...messages,
                 ],
                 temperature: 0.4,
                 top_p: 0.9,
-                max_tokens: 600,
+                max_tokens: 1200,
                 stream: false,
               }),
             },
@@ -120,7 +120,7 @@ export const Route = createFileRoute("/api/chat")({
           if (!upstream.ok) {
             const text = await upstream.text().catch(() => "");
             console.error(
-              "NVIDIA chat upstream error",
+              "MiniMax chat upstream error",
               upstream.status,
               text.slice(0, 500),
             );
@@ -132,15 +132,30 @@ export const Route = createFileRoute("/api/chat")({
 
           const json = (await upstream.json()) as {
             choices?: Array<{ message?: { content?: string } }>;
+            base_resp?: { status_code?: number; status_msg?: string };
           };
-          const reply = json?.choices?.[0]?.message?.content?.trim();
-          if (!reply) {
-            console.error("NVIDIA chat empty reply", JSON.stringify(json).slice(0, 500));
+          if (json?.base_resp?.status_code) {
+            console.error(
+              "MiniMax chat api error",
+              json.base_resp.status_code,
+              json.base_resp.status_msg,
+            );
             return new Response(FALLBACK_REPLY, {
               status: 200,
               headers: { "Content-Type": "text/plain; charset=utf-8" },
             });
           }
+          const reply = json?.choices?.[0]?.message?.content
+            ?.replace(/<think>[\s\S]*?<\/think>/g, "")
+            .trim();
+          if (!reply) {
+            console.error("MiniMax chat empty reply", JSON.stringify(json).slice(0, 500));
+            return new Response(FALLBACK_REPLY, {
+              status: 200,
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            });
+          }
+
 
           return new Response(reply, {
             status: 200,
