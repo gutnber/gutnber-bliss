@@ -165,7 +165,7 @@ export const Route = createFileRoute("/api/chat")({
             },
           });
         } catch (error) {
-          console.error("NVIDIA chat request failed", error);
+          console.error("MiniMax chat request failed", error);
           return new Response(FALLBACK_REPLY, {
             status: 200,
             headers: { "Content-Type": "text/plain; charset=utf-8" },
