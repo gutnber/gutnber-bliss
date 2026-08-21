@@ -74,7 +74,7 @@ export function Navbar() {
               </button>
             </>
           ) : (
-            <Link to="/login" className="text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4">
+            <Link to="/login" search={{ redirect: undefined }} className="text-[11px] uppercase tracking-[0.25em] hover:underline underline-offset-4">
               Login
             </Link>
           )}
@@ -118,7 +118,7 @@ export function Navbar() {
                 <button onClick={() => { signOut(); setMobileOpen(false); }} className="text-left">Salir</button>
               </>
             ) : (
-              <Link to="/login" onClick={() => setMobileOpen(false)}>Login</Link>
+              <Link to="/login" search={{ redirect: undefined }} onClick={() => setMobileOpen(false)}>Login</Link>
             )}
             <Link
               to="/precios"

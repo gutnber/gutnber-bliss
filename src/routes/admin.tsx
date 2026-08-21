@@ -32,7 +32,7 @@ function AdminLayout() {
   useEffect(() => {
     if (loading || rolesLoading) return;
     if (!user) {
-      navigate({ to: "/login", replace: true });
+      navigate({ to: "/login", search: { redirect: undefined }, replace: true });
     } else if (!isAdmin) {
       toast.error("No tienes acceso a esta área");
       navigate({ to: "/", replace: true });
