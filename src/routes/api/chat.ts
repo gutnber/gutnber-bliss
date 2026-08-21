@@ -59,9 +59,9 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Forbidden", { status: 403 });
         }
 
-        const apiKey = process.env.NVIDIA_API_KEY;
+        const apiKey = process.env.MINIMAX_API_KEY;
         if (!apiKey) {
-          console.error("NVIDIA_API_KEY is not configured");
+          console.error("MINIMAX_API_KEY is not configured");
           return new Response(FALLBACK_REPLY, {
             status: 200,
             headers: { "Content-Type": "text/plain; charset=utf-8" },
